@@ -14,7 +14,7 @@
       <div class="flex min-h-full flex-col justify-center px-6 py-12 lg:px-8">
         <div class="sm:mx-auto sm:w-full sm:max-w-sm">
           <img src="images/list.png" alt="Your Company" class="mx-auto h-10 w-auto" />
-          <h2 class="mt-10 text-center text-2xl/9 font-bold tracking-tight text-grey">Register for a new account</h2>
+          <h2 class="mt-10 text-center text-2xl/9 font-bold tracking-tight text-grey">Register for a new account 2</h2>
         </div>
 
         <div class="mt-10 sm:mx-auto sm:w-full sm:max-w-sm">
