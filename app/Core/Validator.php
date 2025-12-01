@@ -5,8 +5,9 @@ class Validator {
     $string = trim($value);
     return strlen($string) >= $min && strlen($string) <= $max;
   } 
-  public static function email($value) {
-    return filter_var($value, FILTER_VALIDATE_EMAIL);
+  public static function email($value){
+    return filter_var($value, FILTER_VALIDATE_EMAIL) !== false
+      && str_ends_with($value, '@make-it-all.com');
   }
   public static function positive($value) {
     return $value >= 1;

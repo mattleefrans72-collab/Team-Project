@@ -79,7 +79,7 @@
 
         <div class="text-center">
             <p class="text-muted mt-3">
-                Don't have an account? <a href="/register" class="forgot-password">Register</a>
+                Don't have an account? <a href="/TeamProjectManage/public/index.php/register" class="forgot-password">Register</a>
             </p>
         </div>
 

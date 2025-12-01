@@ -1,59 +1,108 @@
-
-<?php requireStyle(['nav','general', 'register.view']) ?>
-<script src="https://cdn.tailwindcss.com"></script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Login - Make-It-All</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.5/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="/TeamProjectManage/public/style/session/session.view.css">
 </head>
 <body>
-<?php view("partials/nav.php") ?>
-<div class="min-h-full">
-  
 
-
-  <main>
-    <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-
-      <div class="flex min-h-full flex-col justify-center px-6 py-12 lg:px-8">
-        <div class="sm:mx-auto sm:w-full sm:max-w-sm">
-          <img src="images/list.png" alt="Your Company" class="mx-auto h-10 w-auto" />
-          <h2 class="mt-10 text-center text-2xl/9 font-bold tracking-tight text-grey">Register for a new account 2</h2>
+<div class="login-container">
+    <div class="login-left">
+        <div class="login-illustration">
+            <i class="fas fa-tasks"></i>
         </div>
-
-        <div class="mt-10 sm:mx-auto sm:w-full sm:max-w-sm">
-          <form action="register" method="POST" class="space-y-6">
-            <div>
-              <label for="email" class="block text-sm/6 font-medium text-grey-100">Email address</label>
-              <div class="mt-2">
-                <input id="email" type="text" name="email" required autocomplete="email" class="block w-full rounded-md bg-white/2 px-3 py-1.5 text-base text-grey outline outline-1 outline-offset-1 outline-black placeholder:text-gray-500 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-500 sm:text-sm/6" value="<?= $_POST["email"] ?? ''?>" />
-              </div>
-            </div>
-
-            <?php if (isset($errors["email"])) : ?>
-              <p class="text-red-500 text-xs mt-2"><?= $errors["email"]?></p>
-            <?php endif; ?>
-
-            <div>
-              <div class="flex items-center justify-between">
-                <label for="password" class="block text-sm/6 font-medium text-grey-100">Password</label>
-                
-              </div>
-              <div class="mt-2"> 
-                <input id="password" type="password" name="password" required autocomplete="current-password" class="block w-full rounded-md bg-white/2 px-3 py-1.5 text-base text-grey outline outline-1 outline-offset-1 outline-black placeholder:text-gray-500 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-500 sm:text-sm/6" />
-              </div>
-            </div>
-
-            <?php if (isset($errors["password"])) : ?>
-              <p class="text-red-500 text-xs mt-2"><?= $errors["password"]?></p>
-            <?php endif; ?>
-
-            <div>
-              <button type="submit" class="flex w-full justify-center rounded-md bg-indigo-500 px-3 py-1.5 text-sm/6 font-semibold text-white hover:bg-indigo-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500">Register</button>
-            </div>
-          </form>
-        </div>
-      </div>
-
+        <h1>Make-It-All</h1>
+        <p>Productivity & Knowledge Management System</p>
+        
     </div>
-  </main>
+
+    <div class="login-right">
+        <div class="login-header">
+            <h2>Register!</h2>
+            <p>Please register to your account</p>
+        </div>
+
+        <div class="logout-message" id="logoutMessage">
+            <i class="fas fa-check-circle me-2"></i>You have been successfully logged out.
+        </div>
+
+        <form id="loginForm" action="" method="POST" autocomplete="off">
+            <div class="mb-3">
+                <label for="email" class="form-label">Corporate Email Address</label>
+                <div class="input-group">
+                    <span class="input-group-text">
+                        <i class="fas fa-envelope"></i>
+                    </span>
+                    <input type="text" class="form-control" id="email" name="email" placeholder="your.name@make-it-all.com" value="<?= old("email")?>">
+                </div>
+                <small class="text-muted">Must be a @make-it-all.com email address</small>
+            </div>
+            <?php if (isset($errors["email"])) : ?>
+              <p class="error-message"><?= $errors["email"]?></p>
+            <?php endif; ?>
+
+            <div class="mb-2">
+                <label for="password" class="form-label">Password</label>
+                <div id="strengthWrapper">
+                  <div id="strengthBar" style="height: 8px; width: 100%;">
+                    <div id="strengthFill" style="height: 100%; width: 0%; background-color: red;"></div>
+                  </div>
+                  <small id="strengthMessage" style="font-weight: bold;"></small>
+                </div>
+                <div class="input-group">
+                    <span class="input-group-text">
+                        <i class="fas fa-lock"></i>
+                    </span>
+                    <input type="password" class="form-control" id="password" name="password" placeholder="Enter your password" autocomplete="new-password">
+                    <span class="input-group-text password-toggle" id="togglePassword">
+                        <i class="fas fa-eye"></i>
+                    </span>
+                </div>
+            </div>
+            <div class="mb-2">
+                <div class="input-group">
+                    <span class="input-group-text">
+                        <i class="fas fa-lock"></i>
+                    </span>
+                    <input type="password" class="form-control" id="password2" name="password2" placeholder="Re enter your password" autocomplete="new-password">
+                    <span class="input-group-text password-toggle" id="togglePassword">
+                        <i class="fas fa-eye"></i>
+                    </span>
+                </div>
+            </div>
+            <?php if (isset($errors["password"])) : ?>
+              <p class="error-message"><?= $errors["password"]?></p>
+            <?php endif; ?>
+
+            <button type="submit" class="btn btn-login">
+                <i class="fas fa-sign-in-alt me-2"></i>Register
+            </button>
+        </form>
+
+        <div class="text-center">
+            <p class="text-muted mt-3">
+                Have an account? <a href="/TeamProjectManage/public/" class="forgot-password">Login</a>
+            </p>
+        </div>
+
+        <div class="divider">
+            <span>Need Help?</span>
+        </div>
+
+        <div class="text-center">
+            <p class="text-muted mb-0">
+                Contact IT Support: <a href="mailto:support@make-it-all.co.uk" class="forgot-password">support@make-it-all.co.uk</a>
+            </p>
+        </div>
+    </div>
 </div>
-<?php requireModule(["nav"]) ?>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.5/dist/js/bootstrap.bundle.min.js"></script>
+<?php requireModule(['session/login.view']) ?>
 </body>
 </html>

@@ -1,7 +1,7 @@
 <?php
 
-$router->get('/register', 'App\\Controllers\\RegistrationController@index')->only('guest');
-
+$router->get('/TeamProjectManage/public/index.php/register', 'App\\Controllers\\RegistrationController@index')->only('guest');
+$router->post('/TeamProjectManage/public/index.php/register', 'App\\Controllers\\RegistrationController@store')->only('guest');
 //Login
 $router->get('/TeamProjectManage/public/', 'App\\Controllers\\SessionController@index')->only('guest');
 $router->post('/TeamProjectManage/public/', 'App\\Controllers\\SessionController@store')->only('guest');
