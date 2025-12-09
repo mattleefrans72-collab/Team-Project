@@ -7,7 +7,9 @@ $router->get('/TeamProjectManage/public/', 'App\\Controllers\\SessionController@
 $router->post('/TeamProjectManage/public/', 'App\\Controllers\\SessionController@store')->only('guest');
 $router->delete('/TeamProjectManage/public/', 'App\\Controllers\\SessionController@destroy')->only('auth');
 
-$router->get('/TeamProjectManage/public/index.php/board', 'App\\Controllers\\TeamBoardController@index')->only('auth');
+$router->get('/TeamProjectManage/public/index.php/projects', 'App\\Controllers\\ProjectsController@index')->only('auth');
+$router->get('/TeamProjectManage/public/index.php/teamboard', 'App\\Controllers\\TeamBoardController@index')->only('auth');
+
 
 $router->get('/TeamProjectManage/public/index.php/todo', 'App\\Controllers\\TodoController@index')->only('auth')->perms(['employee']);
 
@@ -36,8 +38,6 @@ $router->get('/TeamProjectManage/public/index.php/discussion', 'App\\Controllers
 $router->get('/TeamProjectManage/public/index.php/notification', 'App\\Controllers\\NotificationController@index')->only('auth');
 
 $router->get('/TeamProjectManage/public/index.php/settings', 'App\\Controllers\\SettingsController@index')->only('auth');
-
-$router->get('/TeamProjectManage/public/index.php/chat', 'App\\Controllers\\ChatController@index')->only('auth');
 
 $router->get('/TeamProjectManage/public/index.php/dashboard', 'App\\Controllers\\DashboardController@index')->only('auth')->perms(['manager', 'teamleader']);
 
