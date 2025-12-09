@@ -288,45 +288,6 @@ small {
     color: #6c757d
 }
 
-/* Personal board styling */
-.personal-board {
-    margin-top: 18px;
-    padding-top: 12px;
-}
-
-.personal-board-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-}
-
-.personal-board-header h2 {
-    margin: 0;
-    font-size: 1.1rem;
-}
-
-.add-personal-task-button {
-    background: #0d6efd;
-    color: #fff;
-    border: none;
-    padding: 8px 12px;
-    border-radius: 6px;
-    cursor: pointer;
-}
-
-.add-personal-task-button:hover {
-    background: #0b5ed7;
-}
-
-.personal-list {
-    margin-top: 10px;
-}
-
-.personal-list details {
-    margin-bottom: 8px;
-}
-
 /* Manager Dashboard Styles */
 .manager-controls {
     display: flex;
