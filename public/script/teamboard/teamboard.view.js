@@ -1,10 +1,11 @@
 document.addEventListener('DOMContentLoaded', function () {
-    localStorage.clear();
-    console.log('Local storage cleared on DOMContentLoaded for testing purposes.');
+    // Start
+    console.log('');
+    console.log('Project loaded');
 
     // Task rendering for items to be stored in localStorage
-    const tasksKey = 'tasks.v1';
-    const projectsKey = 'projects.v1';
+    const tasksKey = 'teamboard.tasks.v1';
+    const projectsKey = 'teamBoardHub.projects.v1';
 
     // Load and display project information for team board
     function loadTeamInfo() {
@@ -36,6 +37,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (projectNameEl) projectNameEl.textContent = 'Error Loading Project';
         }
     }
+
 
     // Popup show/hide
     const popup = document.getElementById('addTaskPopup');
@@ -76,20 +78,28 @@ document.addEventListener('DOMContentLoaded', function () {
         try {
             const raw = sessionStorage.getItem('teamboard.user') || localStorage.getItem('teamboard.user');
             if (!raw) return null;
-            return JSON.parse(raw);
+            return JSON.parse(raw); // { username: 'alice', role: 'employee' }
         } catch (e) {
             return null;
         }
     }
     const currentUser = getCurrentUser();
-    // Store per-user id in localStorage so it is stable across tabs in this browser/profile.
+    // Use logged-in username when available. When not logged in, generate a per-tab id
     let username = (currentUser && currentUser.username) ? currentUser.username : null;
     if (!username) {
-        // try to reuse stable per-user id stored in localStorage
-        let userId = localStorage.getItem('teamboard.userId');
-        if (!userId) { userId = 'user-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6); localStorage.setItem('teamboard.userId', userId); }
-        username = userId;
+        // try to reuse stable per-tab id stored in sessionStorage
+        let tabId = sessionStorage.getItem('teamboard.tabId');
+        if (!tabId) { tabId = 'tab-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6); sessionStorage.setItem('teamboard.tabId', tabId); }
+        username = tabId; // for anonymous personal tasks
     }
+
+    // personal tasks — stored under separate key and not broadcast to other tabs
+    const personalTasksKey = `teamboard.personal.${username}`;
+    let personalTasks = [];
+    let editingPersonalId = null;
+    let personalBoardContainer = null;
+    let personalEmptyMsg = null;
+    // -----------------------------------------------------------------------    
 
     function generateId() {
         return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
@@ -115,6 +125,100 @@ document.addEventListener('DOMContentLoaded', function () {
         return { projectId: null, projectName: null, source: 'default' };
     }
 
+    // Update the project's members list
+    function updateProjectMembersFromTasks(projectId) {
+        if (!projectId) return;
+        try {
+            const assignees = new Set();
+            (tasks || []).forEach(t => {
+                if (t.projectId && t.projectId === projectId && t.assignee && t.assignee.trim()) assignees.add(t.assignee.trim());
+            });
+
+            const raw = localStorage.getItem(projectsKey);
+            if (!raw) return;
+            const projects = JSON.parse(raw);
+            const p = projects.find(x => x.id === projectId);
+            if (!p) return;
+            p.members = Array.from(assignees);
+            localStorage.setItem(projectsKey, JSON.stringify(projects));
+            console.log('Updated project members for', projectId, p.members);
+        } catch (e) {
+            console.error('Failed to update project members from tasks:', e);
+        }
+    }
+
+    //Helper function: get project by ID
+    function getProjectById(projectId) {
+        try {
+            const raw = localStorage.getItem(projectsKey);
+            if (!raw) return null;
+            const projects = JSON.parse(raw);
+            return projects.find(p => p.id === projectId) || null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    // Show dropdown of project members in team
+    function showProjectMembers(projectId) {
+        try {
+            const context = projectId ? { projectId } : getCurrentProjectContext();
+            const pid = projectId || (context && context.projectId) || null;
+
+            // container for the members dropdown
+            const containerId = 'projectMembersContainer';
+            let container = document.getElementById(containerId);
+            if (!container) {
+                container = document.createElement('div');
+                container.id = containerId;
+                container.className = 'project-members';
+                // place above task area 
+                if (board && taskArea) board.insertBefore(container, taskArea);
+                else if (board) board.appendChild(container);
+            }
+
+
+            // if no project context, hide container
+            if (!pid) {
+                container.classList.remove('open');
+                return;
+            }
+
+            // populate options from project.members
+            const project = getProjectById(pid);
+            let members = (project && Array.isArray(project.members)) ? project.members.slice() : [];
+
+            // remove duplicates and empty strings
+            members = Array.from(new Set((members || []).map(m => (m || '').trim()).filter(Boolean)));
+
+            // build the DOM: header + list
+            container.innerHTML = '';
+            const header = document.createElement('div');
+            header.className = 'project-members-header';
+            const h = document.createElement('strong');
+            h.textContent = 'Team members:';
+            header.appendChild(h);
+            container.appendChild(header);
+
+            const list = document.createElement('ul');
+            list.className = 'project-members-list';
+            if (members.length === 0) {
+                const li = document.createElement('li');
+                li.className = 'no-members';
+                li.textContent = 'No team members';
+                list.appendChild(li);
+            } else {
+                members.forEach(m => {
+                    const li = document.createElement('li');
+                    li.textContent = m;
+                    list.appendChild(li);
+                });
+            }
+            container.appendChild(list);
+        } catch (e) {
+            console.error('showProjectMembers error', e);
+        }
+    }
 
     //------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
     // Calendar integration
@@ -183,6 +287,13 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
+    // Show/hide for personal empty message
+    function PersonalEmptyMsgDisplay() {
+        if (!personalEmptyMsg) return;
+        if (!personalTasks || personalTasks.length === 0) personalEmptyMsg.style.display = '';
+        else personalEmptyMsg.style.display = 'none';
+    }
+
     // Load tasks from localStorage
     function loadTasks() {
         const raw = localStorage.getItem(tasksKey);
@@ -196,6 +307,14 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
+    // Load personal tasks for the current user
+    function loadPersonalTasks() {
+        try {
+            const raw = localStorage.getItem(personalTasksKey);
+            if (!raw || raw == '[]') return [];
+            return JSON.parse(raw);
+        } catch (e) { console.warn('Failed to parse personal tasks', e); return []; }
+    }
 
     // Save tasks to localStorage
     function saveTasks(arr) {
@@ -208,6 +327,13 @@ document.addEventListener('DOMContentLoaded', function () {
         EmptyMsgDisplay();
     }
 
+    // Save personal tasks only to per-user key
+    function savePersonalTasks(arr) {
+        const raw = JSON.stringify(arr, null, 2);
+        console.log('Saving personal tasks for', username, raw);
+        try { localStorage.setItem(personalTasksKey, raw); } catch (e) { console.warn('Failed to write personal tasks', e); }
+        PersonalEmptyMsgDisplay();
+    }
 
     // Create a task element
     function createTaskElement(task) {
@@ -353,6 +479,107 @@ document.addEventListener('DOMContentLoaded', function () {
         return d;
     }
 
+    // --- Personal task element (per-user) -----------------------------------
+    function createPersonalTaskElement(task) {
+        const d = document.createElement('details');
+        if (task.id) d.dataset.id = task.id;
+        const s = document.createElement('summary');
+        const title = document.createElement('span'); title.className = 'task-title'; title.textContent = task.title || 'Untitled';
+        const meta = document.createElement('span'); meta.className = 'info';
+        const badge = document.createElement('span'); badge.className = 'badge ' + (task.status || 'status-todo');
+        badge.textContent = (task.status === 'status-done') ? 'Done' : ((task.status === 'status-review') ? 'Marked for Review' : 'To Do');
+        const date = document.createElement('span'); date.className = 'info-pill';
+        // show stored due value (DD-MM-YYYY or empty)
+        date.textContent = task.due || '';
+
+        meta.appendChild(badge); meta.appendChild(date);
+        s.appendChild(title); s.appendChild(meta);
+        const body = document.createElement('div'); body.className = 'details-body';
+        const p = document.createElement('p'); p.textContent = task.description || '';
+
+        // actions: edit, delete, mark-done
+        const actionsDiv = document.createElement('div'); actionsDiv.className = 'details-actions';
+        const editBtn = document.createElement('button'); editBtn.type = 'button'; editBtn.className = 'edit-task-button'; editBtn.textContent = 'Edit';
+        const delBtn = document.createElement('button'); delBtn.type = 'button'; delBtn.className = 'delete-task-button'; delBtn.textContent = 'Delete';
+        const markDoneBtn = document.createElement('button'); markDoneBtn.type = 'button'; markDoneBtn.className = 'mark-done-button'; markDoneBtn.textContent = (task.status === 'status-done') ? 'Unmark as Done' : 'Mark as Done';
+
+        editBtn.addEventListener('click', function (e) { e.stopPropagation(); openPersonalEdit(task.id); });
+        delBtn.addEventListener('click', function (e) { e.stopPropagation(); if (!confirm('Delete personal task?')) return; personalTasks = personalTasks.filter(t => t.id !== task.id); savePersonalTasks(personalTasks); showPersonalBoard(); });
+        markDoneBtn.addEventListener('click', function (e) { e.stopPropagation(); const t = personalTasks.find(x => x.id === task.id); if (!t) return; t.status = (t.status === 'status-done') ? 'status-todo' : 'status-done'; savePersonalTasks(personalTasks); showPersonalBoard(); });
+
+        actionsDiv.appendChild(editBtn); actionsDiv.appendChild(delBtn); actionsDiv.appendChild(markDoneBtn);
+        body.appendChild(p); body.appendChild(actionsDiv);
+        d.appendChild(s); d.appendChild(body);
+        return d;
+    }
+
+    // Setup personal board DOM (second half of board)
+    function setupPersonalBoard() {
+        // create a container section under the main board
+        personalBoardContainer = document.createElement('div');
+        personalBoardContainer.className = 'personal-board';
+
+        const header = document.createElement('div'); header.className = 'personal-board-header';
+        const h = document.createElement('h2'); h.textContent = 'My Personal Tasks';
+        const addBtn = document.createElement('button'); addBtn.type = 'button'; addBtn.className = 'add-personal-task-button'; addBtn.textContent = 'Add Personal Task';
+        addBtn.addEventListener('click', function () { openPersonalAdd(); });
+        header.appendChild(h); header.appendChild(addBtn);
+
+        const list = document.createElement('div'); list.className = 'personal-list';
+        personalEmptyMsg = document.createElement('p'); personalEmptyMsg.id = 'PersonalEmptyMsg'; personalEmptyMsg.textContent = 'You have no personal tasks. Add one by clicking "Add Personal Task".';
+        list.appendChild(personalEmptyMsg);
+        personalBoardContainer.appendChild(header); personalBoardContainer.appendChild(list);
+        
+        // append personal board after the main board content
+        board.appendChild(document.createElement('hr'));
+        board.appendChild(personalBoardContainer);
+    }
+
+    function showPersonalBoard() {
+        if (!personalBoardContainer) setupPersonalBoard();
+        const list = personalBoardContainer.querySelector('.personal-list');
+        // remove existing personal details
+        list.querySelectorAll('details').forEach(n => n.remove());
+        if (!personalTasks || personalTasks.length === 0) { PersonalEmptyMsgDisplay(); return; }
+        personalTasks.forEach(t => {
+            const el = createPersonalTaskElement(t);
+            list.appendChild(el);
+        });
+        PersonalEmptyMsgDisplay();
+    }
+
+    // Personal tasks popup (simple) -------------------------------------------------
+    function ensurePersonalPopup() {
+        if (document.getElementById('personalTaskPopup')) return;
+        const ov = document.createElement('div'); ov.className = 'popup-overlay'; ov.id = 'personalTaskPopup';
+        const p = document.createElement('div'); p.className = 'popup';
+        const title = document.createElement('h3'); title.id = 'personalPopupTitle'; title.textContent = 'Add personal task';
+        const formEl = document.createElement('form'); formEl.id = 'personal-task-form';
+        formEl.innerHTML = `
+            <label>Task title<input type="text" name="title" maxlength="60" required></label>
+            <label>Description<textarea name="description" rows="3"></textarea></label>
+            <label>Due date<input type="date" name="due"></label>
+            <div class="popup-actions"><button type="submit" class="add-task-button">Save</button><button type="button" id="personalCancel">Cancel</button></div>`;
+        p.appendChild(title); p.appendChild(formEl); ov.appendChild(p); document.body.appendChild(ov);
+        
+        // events
+        formEl.addEventListener('submit', function (e) {
+            e.preventDefault(); const fd = new FormData(formEl); const values = { title: (fd.get('title') || '').trim(), description: (fd.get('description') || '').trim(), due: (function (v) { if (!v) return ''; const m = v.match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? (m[3] + '-' + m[2] + '-' + m[1]) : v; })(fd.get('due') || ''), status: 'status-todo' };
+            if (editingPersonalId) { const idx = personalTasks.findIndex(x => x.id === editingPersonalId); if (idx !== -1) { personalTasks[idx] = { ...personalTasks[idx], ...values }; } editingPersonalId = null; }
+            else { personalTasks.push({ id: generateId(), ...values }); }
+            savePersonalTasks(personalTasks); showPersonalBoard(); hidePersonalPopup();
+        });
+        formEl.querySelector('#personalCancel').addEventListener('click', function () { hidePersonalPopup(); });
+    }
+
+    function openPersonalAdd() { ensurePersonalPopup(); const ov = document.getElementById('personalTaskPopup'); ov.classList.add('open'); const formEl = ov.querySelector('form'); formEl.reset(); editingPersonalId = null; document.getElementById('personalPopupTitle').textContent = 'Add personal task'; const first = formEl.querySelector('input, textarea'); if (first) first.focus(); }
+    function hidePersonalPopup() { const ov = document.getElementById('personalTaskPopup'); if (ov) ov.classList.remove('open'); }
+    function openPersonalEdit(id) {
+        ensurePersonalPopup(); const ov = document.getElementById('personalTaskPopup'); const formEl = ov.querySelector('form'); const t = personalTasks.find(x => x.id === id); if (!t) return; editingPersonalId = id; formEl.elements['title'].value = t.title || ''; formEl.elements['description'].value = t.description || ''; // convert DD-MM-YYYY to ISO for input
+        formEl.elements['due'].value = (function (v) { if (!v) return ''; const m = v.match(/^(\d{2})-(\d{2})-(\d{4})$/); return m ? (m[3] + '-' + m[2] + '-' + m[1]) : v; })(t.due || ''); document.getElementById('personalPopupTitle').textContent = 'Edit personal task'; ov.classList.add('open');
+    }
+    // ------------------------------------------------------------------------
+
     // initialise tasks: load from localStorage
     let tasks = loadTasks();
 
@@ -408,7 +635,7 @@ document.addEventListener('DOMContentLoaded', function () {
         tasks = ensureTaskIds(tasks);
     }
 
-    // show tasks into the shared task area 
+    // show tasks into the shared task area (above the line/personal board)
     function showAll() {
         // remove existing details to prevent duplicates
         (taskArea.querySelectorAll('details') || []).forEach(function (n) { n.remove(); });
@@ -434,6 +661,42 @@ document.addEventListener('DOMContentLoaded', function () {
     
     // Load team information for team leader dashboard
     loadTeamInfo();
+    // Show project members dropdown for the current project (if any)
+    try { showProjectMembers(getCurrentProjectContext().projectId); } catch (e) { }
+
+    
+    // "View Team List" button to toggle members panel
+    (function linkTeamListButton() {
+        const btn = document.getElementById('teamList');
+        if (!btn) return;
+        btn.addEventListener('click', function (e) {
+            e.preventDefault();
+            const context = getCurrentProjectContext(); // get project ID from URL/session/default
+            console.log('Current project context for team list button:', context);
+            const pid = context && context.projectId ? context.projectId : null;
+            console.log('Toggling team members for project:', pid);
+
+            // ensure markup exists and is up-to-date
+            try { showProjectMembers(pid); } catch (err) { }
+            const container = document.getElementById('projectMembersContainer');
+            if (!container) return;
+            container.classList.toggle('open');
+        });
+
+        // close panel when clicking outside
+        document.addEventListener('click', function (ev) {
+            const container = document.getElementById('projectMembersContainer');
+            if (!container || !container.classList.contains('open')) return;
+            const isClickInside = container.contains(ev.target) || btn.contains(ev.target);
+            if (!isClickInside) container.classList.remove('open');
+        });
+    })();
+
+    // Load personal tasks for current user and show personal board
+    personalTasks = loadPersonalTasks() || [];
+    personalTasks = normaliseLoadedTasks(personalTasks);
+    personalTasks = ensureTaskIds(personalTasks);
+    showPersonalBoard();
 
     // handle submit: create a task, persist and append
     if (form) {
@@ -472,6 +735,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
             // Update and show project members for current project (if any)
             const pid = values.projectId || (projectContext && projectContext.projectId) || null;
+            if (pid) {
+                try { updateProjectMembersFromTasks(pid); } catch (e) { }
+                try { showProjectMembers(pid); } catch (e) { }
+            } else {
+                // ensure dropdown hidden when not in project context
+                try { showProjectMembers(null); } catch (e) { }
+            }
 
             showAll();
             form.reset();
@@ -533,6 +803,14 @@ document.addEventListener('DOMContentLoaded', function () {
                     console.log('Task deleted:', id);
                     // send tasks to calendar to sync
                     try { sendAllTasksToCalendar(); } catch (e) { console.warn('Failed to send calendar snapshot after delete', e); }
+                    
+                    // update project members and re-render dropdown for deleted project
+                    if (deletedPid) {
+                        try { updateProjectMembersFromTasks(deletedPid); } catch (e) { }
+                        try { showProjectMembers(deletedPid); } catch (e) { }
+                    } else {
+                        try { showProjectMembers(getCurrentProjectContext().projectId); } catch (e) { }
+                    }
                     showAll();
                     cleanupEditState();
                     closePopup();
@@ -569,6 +847,17 @@ document.addEventListener('DOMContentLoaded', function () {
                 tasks = [];
                 showAll();
 
+                // recalculate and show members for current project
+                try { 
+                    const context = getCurrentProjectContext(); 
+                    const pid = context && context.projectId ? context.projectId : null; 
+                    if (pid) { 
+                        updateProjectMembersFromTasks(pid); 
+                        showProjectMembers(pid);
+                    } else { 
+                        showProjectMembers(null); 
+                    } 
+                } catch (err) {}
 
                 return;
             }
@@ -580,7 +869,15 @@ document.addEventListener('DOMContentLoaded', function () {
             tasks = normaliseLoadedTasks(updated);
             showAll();
             EmptyMsgDisplay();
-
+            // Recalculate project members for the current project and re-render dropdown
+            try { const context = getCurrentProjectContext();
+                const pid = context && context.projectId ? context.projectId : null; 
+                if (pid) { updateProjectMembersFromTasks(pid); 
+                    showProjectMembers(pid); 
+                } else { 
+                    showProjectMembers(null); 
+                } 
+            } catch (err) { }
         } catch (error) {
             console.error('Failed to update tasks from storage:', error);
         }

@@ -2,7 +2,7 @@ document.addEventListener('DOMContentLoaded', function () {
     console.log('Manager Dashboard initialized');
 
     // Storage keys
-    const projectsKey = 'projects.v1';
+    const projectsKey = 'teamBoardHub.projects.v1';
     
     // Use BroadcastChannel for cross-tab communication
     const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('teamboard-manager') : null;
@@ -45,8 +45,6 @@ document.addEventListener('DOMContentLoaded', function () {
         addProjectBtn.addEventListener('click', function (e) {
             e.preventDefault();
             if (projectForm) projectForm.reset();
-            // refresh team leader options before opening
-            populateTeamLeaderSelect();
             openProjectPopup();
         });
     }
@@ -69,35 +67,6 @@ document.addEventListener('DOMContentLoaded', function () {
         return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
     }
 
-    // Populate the team leader <select> from a server-side list only.
-    function populateTeamLeaderSelect() {
-        try {
-            const sel = document.getElementById('team-leader-popup'); // sel for select - team leader
-            if (!sel) return;
-
-            // If a server-provided JS list exists, rebuild the select from it.
-            if (!window.EXAMPLE_EMPLOYEES || !Array.isArray(window.EXAMPLE_EMPLOYEES) || window.EXAMPLE_EMPLOYEES.length === 0) {
-                // No client-side list available — assume server rendered the options and do nothing.
-                return;
-            }
-
-            sel.innerHTML = ''; //  clear existing options
-            const placeholder = document.createElement('option');
-            placeholder.value = '';
-            placeholder.textContent = 'Select a team leader';
-            sel.appendChild(placeholder);
-
-            window.EXAMPLE_EMPLOYEES.forEach(n => {
-                const empOption = document.createElement('option'); // emp for employee 
-                empOption.value = n;
-                empOption.textContent = n;
-                sel.appendChild(empOption);
-            });
-        } catch (e) {
-            // silent fail
-        }
-    }
-
     function EmptyMsgDisplayProjects() {
         const raw = localStorage.getItem(projectsKey);
         const emptyMsg = document.getElementById('EmptyMsg-Projects');
@@ -108,7 +77,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    // *** Will be changed to use server-side storage in future ***
+
     // Load data from localStorage
     function loadProjects() {
         try {
@@ -121,7 +90,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    // *** Will be changed to use server-side storage in future ***
+
     // Save data to localStorage
     function saveProjects(arr) {
         const raw = JSON.stringify(arr, null, 2);
@@ -130,6 +99,7 @@ document.addEventListener('DOMContentLoaded', function () {
         try { if (bc) bc.postMessage({ type: 'projects-updated', payload: raw }); } catch (e) { }
         EmptyMsgDisplayProjects();
     }
+
 
     // Initialize data
     let projects = loadProjects();
@@ -150,7 +120,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const details = document.createElement('div');
         details.className = 'project-details';
-
+        
+        const description = document.createElement('p');
+        description.textContent = project.projectDescription;
+        
         const meta = document.createElement('div');
         meta.className = 'project-meta';
         meta.innerHTML = `
@@ -179,6 +152,7 @@ document.addEventListener('DOMContentLoaded', function () {
         actions.appendChild(viewBtn);
         actions.appendChild(editBtn);
 
+        details.appendChild(description);
         details.appendChild(meta);
         details.appendChild(actions);
 
@@ -187,6 +161,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         return div;
     }
+
 
     // Render functions
     function renderProjects() {
@@ -221,6 +196,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 const project = projects.find(p => p.id === editingId);
                 if (project) {
                     project.projectName = (formData.get('projectName') || '').trim();
+                    project.projectDescription = (formData.get('projectDescription') || '').trim();
                     project.teamLeader = (formData.get('teamLeader') || '').trim();
                     project.startDate = formData.get('startDate');
                     project.endDate = formData.get('endDate');
@@ -233,6 +209,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 const projectData = {
                     id: generateId(),
                     projectName: (formData.get('projectName') || '').trim(),
+                    projectDescription: (formData.get('projectDescription') || '').trim(),
                     teamLeader: (formData.get('teamLeader') || '').trim(),
                     startDate: formData.get('startDate'),
                     endDate: formData.get('endDate'),
@@ -264,7 +241,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }));
 
         // Open team board with corresponding project context
-        window.open(`teamboard?projectId=${project.id}`, '_self');
+        window.open(`Team-Board_Manager.html?projectId=${project.id}`, '_blank');
     }
 
     // edit functionality
@@ -275,10 +252,9 @@ document.addEventListener('DOMContentLoaded', function () {
         console.log('Editing project:', project.projectName);
         // fill the popup form with existing values
         if (!projectForm) return;
-        // ensure the team leader select is populated before setting value
-        populateTeamLeaderSelect();
         projectForm.setAttribute('data-editing', projectId);
         projectForm.projectName.value = project.projectName || '';
+        projectForm.projectDescription.value = project.projectDescription || '';
         projectForm.teamLeader.value = project.teamLeader || '';
         projectForm.startDate.value = project.startDate || '';
         projectForm.endDate.value = project.endDate || '';

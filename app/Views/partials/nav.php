@@ -7,7 +7,6 @@
     </div>
     <ul class="sidebar-menu">
 
-        <!-- Conditional Rendering Based on User Permission -->
         <?php if ($_SESSION['user']['permission'] == 'manager' || $_SESSION['user']['permission'] == 'teamleader'): ?>
             <li>
                 <a href="/TeamProjectManage/public/index.php/dashboard">
@@ -38,14 +37,27 @@
                 <span>Calendar</span>
             </a>
         </li>
-
+        
         <li>
-            <a href="/TeamProjectManage/public/index.php/projects">
-                <i class="fas fa-chart-line"></i>
-                <span>Projects</span>
+            <a href="/TeamProjectManage/public/index.php/chat">
+                <i class="fas fa-users"></i>
+                <span>Chat</span>
             </a>
         </li>
-
+        <li>
+            <a href="/TeamProjectManage/public/index.php/board">
+                <i class="fas fa-chart-line"></i>
+                <span>Team Board</span>
+            </a>
+        </li>
+        <?php if ($_SESSION['user']['permission'] == 'manager'): ?>
+            <li>
+                <a href="/TeamProjectManage/public/index.php/board">
+                    <i class="fas fa-chart-line"></i>
+                    <span>Projects</span>
+                </a>
+            </li>
+        <?php endif; ?>
         <li>
             <a href="/TeamProjectManage/public/index.php/notification">
                 <i class="fas fa-project-diagram"></i>
