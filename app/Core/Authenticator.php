@@ -11,7 +11,7 @@ class Authenticator {
 
     if ($user) {
       if (password_verify($password, $user["password_hash"])) {
-        Authenticator::login(["email" => $email, "permission" => $user["role"]]);
+        Authenticator::login(["id" => $user["id"], "email" => $email, "permission" => $user["role"]]);
         return true;
       }  
     }
@@ -19,6 +19,7 @@ class Authenticator {
   }
   public static function login($user) {
     $_SESSION["user"] = [
+    "id" => $user["id"],
     "email" => $user["email"],
     "permission" => $user["permission"]
     ];

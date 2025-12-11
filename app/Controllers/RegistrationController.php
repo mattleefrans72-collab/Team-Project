@@ -22,38 +22,32 @@ class RegistrationController {
 
     $user = $db->query("SELECT * FROM Users WHERE email = :email", ["email" => $email])->fetch();
 
+    $registered = $user["password_hash"] !== null;
+    
     $errors = [];
-    if (!$user) {
+
+    if(!$user){
       $errors["email"] = "Email address is not registered to the company";
+    }
+    if($registered){
+      $errors["email"] = "Email address is already in use. Try login in";
     }
 
     if(!empty($errors)) {
       ValidationExeption::throw($errors, ["email" => $email]);
     }
+    
+    $db->query("UPDATE Users SET password_hash = :password WHERE email = :email", ["email" => $email, "password" => password_hash($password, PASSWORD_DEFAULT)]);
+    $permission = $user["role"];
+    $id = $user["id"];
+    dd($permission);
 
-    if($user) {
-      header("location: /");
-      exit();
-    } else {
-      $db->query("INSERT INTO Users(email, password) VALUE(:email, :password)", ["email" => $email, "password" => password_hash($password, PASSWORD_DEFAULT)]);
-      
-      Authenticator::login(["email" => $email]);
-
-      header("location: /");
-      exit();
-    }
-
-    //add in athentecate email
-
-    // if (!$sighnedIn) {
-    //   $form->error("email", "No matching account found for that email")->throw();
-    // } 
+    Authenticator::login(["id" => $id, "email" => $email, "permission" => $permission]);
 
     if ($_SESSION['user']['permission'] == 'manager' || $_SESSION['user']['permission'] == 'teamleader') {
       redirect('/TeamProjectManage/public/index.php/dashboard');
     } else {
       redirect('/TeamProjectManage/public/index.php/todo');
     }
-    
   }
 }

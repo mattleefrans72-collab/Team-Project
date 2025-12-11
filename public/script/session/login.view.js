@@ -59,7 +59,6 @@ function checkPasswordStrength(password) {
       break;
   }
 
-  console.log(strength);
   fill.style.width = width;
   fill.style.backgroundColor = color;
   message.textContent = text;
