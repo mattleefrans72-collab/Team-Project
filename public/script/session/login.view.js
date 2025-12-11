@@ -42,11 +42,11 @@ function checkPasswordStrength(password) {
     case 0:
     case 1:
     case 2:
+    case 3:
       width = "33%";
       color = "red";
       text = "Weak";
-      break;
-    case 3:
+      break
     case 4:
       width = "66%";
       color = "orange";
@@ -63,5 +63,4 @@ function checkPasswordStrength(password) {
   fill.style.width = width;
   fill.style.backgroundColor = color;
   message.textContent = text;
-  strengthWapper.style.marginTop = '5px';
 }

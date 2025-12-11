@@ -7,14 +7,19 @@ class Validator {
   } 
   public static function email($value){
     return filter_var($value, FILTER_VALIDATE_EMAIL) !== false
-      && str_ends_with($value, '@make-it-all.com');
+      && str_ends_with($value, '@make-it-all.co.uk');
   }
   public static function positive($value) {
     return $value >= 1;
   }
-  public static function airport($value) {
-    $string = trim($value);
-    return strlen($string) == 3;
-  }
+  public static function newPassword($password) {
+    $strength = 0;
+    if (strlen($password) >= 8) $strength++;                              // Length
+    if (preg_match('/[a-z]/', $password)) $strength++;          // Lowercase
+    if (preg_match('/[A-Z]/', $password)) $strength++;          // Uppercase
+    if (preg_match('/[0-9]/', $password)) $strength++;          // Number
+    if (preg_match('/[^A-Za-z0-9]/', $password)) $strength++;   // Special char
+    return $strength === 4;
+ }
 }
 ?>

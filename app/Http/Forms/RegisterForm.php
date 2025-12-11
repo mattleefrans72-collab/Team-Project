@@ -10,12 +10,15 @@ class RegisterForm {
     if(!Validator::email($attribute["email"])) {
       $this->errors["email"] = "Please input a valid email address";
     }
-    if(!Validator::string($attribute["password"], 5)) {
-      $this->errors["password"] = "Invalid password";
+    if(!Validator::newPassword($attribute["password"])) {
+      $this->errors["password"] = "Password is too weak";
+    }
+    if($attribute["password"] !== $attribute['password2']) {
+      $this->errors["password"] = "Passwords does not match";
     }
   }
   public static function validate($attribute) {
-    $instance = new LoginForm($attribute);
+    $instance = new RegisterForm($attribute);
 
     return $instance->failed() ? $instance->throw() : $instance;
   }

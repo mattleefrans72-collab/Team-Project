@@ -5,7 +5,7 @@ use PDO;
 class Database {
   public $conn;
   protected $statement;
-  public function __construct($config, $username = "root", $password = '') {
+  public function __construct($config, $username = "webremote", $password = "Password123") {
     $dsn = "mysql:host={$config["host"]};port={$config["port"]};dbname={$config["dbname"]};charset={$config["charset"]}";
     $this->conn = new PDO($dsn, $username , $password, [PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
   }
