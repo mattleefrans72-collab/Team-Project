@@ -3,11 +3,20 @@ return [
   // Database configuration
   'database' => [
 
-    'airports' => [
+    'vm' => [
       'host'     => 'localhost',
       'port'     => 3306,
-      'dbname'   => 'csv_db 7',
+      'dbname'   => 'TeamProject',
       'charset'  => 'utf8mb4'
+    ],
+
+    'remote' => [
+      'host'     => '34.142.95.76',  // change this every time starting the vm 
+      'port'     => 3306,
+      'dbname'   => 'TeamProject',
+      'username' => 'webremote',    // to access sql remotely (dont have to upload ur work to the vm contantly to check)
+      'password' => 'Password123',
+      'charset'  => 'utf8mb4',
     ],
   ],
 
