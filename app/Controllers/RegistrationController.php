@@ -40,8 +40,6 @@ class RegistrationController {
     $db->query("UPDATE Users SET password_hash = :password WHERE email = :email", ["email" => $email, "password" => password_hash($password, PASSWORD_DEFAULT)]);
     $permission = $user["role"];
     $id = $user["id"];
-    dd($permission);
-
     Authenticator::login(["id" => $id, "email" => $email, "permission" => $permission]);
 
     if ($_SESSION['user']['permission'] == 'manager' || $_SESSION['user']['permission'] == 'teamleader') {
