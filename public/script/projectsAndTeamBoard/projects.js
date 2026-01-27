@@ -1,11 +1,10 @@
 document.addEventListener('DOMContentLoaded', function () {
-    console.log('Manager Dashboard initialized');
+    console.log('Projects module initialized');
+
+    const userPermission = window.USER_PERMISSION || document.body.dataset.userPermission || 'employee';
 
     // Storage keys
-    const projectsKey = 'teamBoardHub.projects.v1';
-    
-    // Use BroadcastChannel for cross-tab communication
-    const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('teamboard-manager') : null;
+    const projectsKey = 'projects.v1';
 
     // Popup elements
     const projectPopup = document.getElementById('addProjectPopup');
@@ -45,6 +44,8 @@ document.addEventListener('DOMContentLoaded', function () {
         addProjectBtn.addEventListener('click', function (e) {
             e.preventDefault();
             if (projectForm) projectForm.reset();
+            // refresh team leader options before opening
+            populateTeamLeaderSelect();
             openProjectPopup();
         });
     }
@@ -67,6 +68,35 @@ document.addEventListener('DOMContentLoaded', function () {
         return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
     }
 
+    // Populate the team leader <select> from a server-side list only.
+    function populateTeamLeaderSelect() {
+        try {
+            const sel = document.getElementById('team-leader-popup'); // sel for select - team leader
+            if (!sel) return;
+
+            // If a server-provided JS list exists, rebuild the select from it.
+            if (!window.EXAMPLE_EMPLOYEES || !Array.isArray(window.EXAMPLE_EMPLOYEES) || window.EXAMPLE_EMPLOYEES.length === 0) {
+                // No client-side list available — assume server rendered the options and do nothing.
+                return;
+            }
+
+            sel.innerHTML = ''; //  clear existing options
+            const placeholder = document.createElement('option');
+            placeholder.value = '';
+            placeholder.textContent = 'Select a team leader';
+            sel.appendChild(placeholder);
+
+            window.EXAMPLE_EMPLOYEES.forEach(n => {
+                const empOption = document.createElement('option'); // emp for employee 
+                empOption.value = n;
+                empOption.textContent = n;
+                sel.appendChild(empOption);
+            });
+        } catch (e) {
+            // silent fail
+        }
+    }
+
     function EmptyMsgDisplayProjects() {
         const raw = localStorage.getItem(projectsKey);
         const emptyMsg = document.getElementById('EmptyMsg-Projects');
@@ -77,7 +107,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-
+    // *** Will be changed to use server-side storage in future ***
     // Load data from localStorage
     function loadProjects() {
         try {
@@ -90,7 +120,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-
+    // *** Will be changed to use server-side storage in future ***
     // Save data to localStorage
     function saveProjects(arr) {
         const raw = JSON.stringify(arr, null, 2);
@@ -99,7 +129,6 @@ document.addEventListener('DOMContentLoaded', function () {
         try { if (bc) bc.postMessage({ type: 'projects-updated', payload: raw }); } catch (e) { }
         EmptyMsgDisplayProjects();
     }
-
 
     // Initialize data
     let projects = loadProjects();
@@ -120,14 +149,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const details = document.createElement('div');
         details.className = 'project-details';
-        
-        const description = document.createElement('p');
-        description.textContent = project.projectDescription;
-        
+
         const meta = document.createElement('div');
         meta.className = 'project-meta';
         meta.innerHTML = `
-            <div><strong>Team Leader:</strong> ${project.teamLeader || 'N/A'}</div>
             <div><strong>Start Date:</strong> ${project.startDate || 'N/A'}</div>
             <div><strong>Target End:</strong> ${project.endDate || 'N/A'}</div>
         `;
@@ -136,23 +161,23 @@ document.addEventListener('DOMContentLoaded', function () {
         actions.className = 'project-actions';
         
         const viewBtn = document.createElement('button');
-        viewBtn.textContent = 'View Team Tasks';
+        viewBtn.textContent = 'View Teams';
         viewBtn.className = 'view-team-button';
         viewBtn.addEventListener('click', function() {
-            viewProjectTasks(project.id);
+            viewProjectTeams(project.id);
         });
-        
+
+        // Edit button for managers only — append only when permission is manager
         const editBtn = document.createElement('button');
         editBtn.textContent = 'Edit Project';
         editBtn.className = 'edit-project-button';
-        editBtn.addEventListener('click', function() {
-            editProject(project.id);
-        });
+        editBtn.addEventListener('click', function () { editProject(project.id); });
 
         actions.appendChild(viewBtn);
-        actions.appendChild(editBtn);
+        if (userPermission === 'manager') {
+            actions.appendChild(editBtn);
+        }
 
-        details.appendChild(description);
         details.appendChild(meta);
         details.appendChild(actions);
 
@@ -162,13 +187,12 @@ document.addEventListener('DOMContentLoaded', function () {
         return div;
     }
 
-
     // Render functions
     function renderProjects() {
         const projectsArea = document.querySelector('.projects-area');
         if (!projectsArea) return;
 
-        // Remove existing project cards
+        // Remove existing project cards / refresh
         projectsArea.querySelectorAll('.project-card').forEach(card => card.remove());
 
         if (!projects || projects.length === 0) {
@@ -176,10 +200,7 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
 
-        projects.forEach(project => {
-            const element = createProjectElement(project);
-            projectsArea.appendChild(element);
-        });
+        projects.forEach(project => projectsArea.appendChild(createProjectElement(project)));
 
         EmptyMsgDisplayProjects();
     }
@@ -196,7 +217,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 const project = projects.find(p => p.id === editingId);
                 if (project) {
                     project.projectName = (formData.get('projectName') || '').trim();
-                    project.projectDescription = (formData.get('projectDescription') || '').trim();
                     project.teamLeader = (formData.get('teamLeader') || '').trim();
                     project.startDate = formData.get('startDate');
                     project.endDate = formData.get('endDate');
@@ -209,7 +229,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 const projectData = {
                     id: generateId(),
                     projectName: (formData.get('projectName') || '').trim(),
-                    projectDescription: (formData.get('projectDescription') || '').trim(),
                     teamLeader: (formData.get('teamLeader') || '').trim(),
                     startDate: formData.get('startDate'),
                     endDate: formData.get('endDate'),
@@ -227,21 +246,18 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     // Helper functions for team management
-    function viewProjectTasks(projectId) {
+    function viewProjectTeams(projectId) {
         const project = projects.find(p => p.id === projectId);
         console.log('Project ID:', projectId);
         if (!project) return;
 
-        console.log('Viewing tasks for project:', project.projectName);
-        // Set project context in session storage and redirect to team board page
-        sessionStorage.setItem('currentProject', JSON.stringify({
-            projectId: project.id,
-            projectName: project.projectName,
-            teamLeader: project.teamLeader || ''
-        }));
+        console.log('Viewing teams for project:', project.projectName);
+        // Set project context in session storage (teamLeader included only if present)
+        const payload = { projectId: project.id, projectName: project.projectName };
+        sessionStorage.setItem('currentProject', JSON.stringify(payload));
 
-        // Open team board with corresponding project context
-        window.open(`Team-Board_Manager.html?projectId=${project.id}`, '_blank');
+        // Open project teams page with corresponding project context
+        window.open(`project_teams?projectId=${project.id}&projectName=${encodeURIComponent(project.projectName)}`, '_self');
     }
 
     // edit functionality
@@ -252,10 +268,10 @@ document.addEventListener('DOMContentLoaded', function () {
         console.log('Editing project:', project.projectName);
         // fill the popup form with existing values
         if (!projectForm) return;
+        // ensure the team leader select is populated before setting value
+        populateTeamLeaderSelect();
         projectForm.setAttribute('data-editing', projectId);
         projectForm.projectName.value = project.projectName || '';
-        projectForm.projectDescription.value = project.projectDescription || '';
-        projectForm.teamLeader.value = project.teamLeader || '';
         projectForm.startDate.value = project.startDate || '';
         projectForm.endDate.value = project.endDate || '';
 

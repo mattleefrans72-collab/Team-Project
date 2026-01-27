@@ -59,7 +59,7 @@ class Router {
   }
   protected function abort($code = 404) {
   http_response_code($code);
-  require base_path("Views/{$code}.php");
+  require base_path("app/Views/{$code}.php");
   die();
   }
 
