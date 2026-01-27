@@ -40,7 +40,7 @@
                     </span>
                     <input type="text" class="form-control" id="email" name="email" placeholder="your.name@make-it-all.com" value="<?= old("email")?>">
                 </div>
-                <small class="text-muted">Must be a @make-it-all.com email address</small>
+                <small class="text-muted">Must be a @make-it-all.co.uk email address</small>
             </div>
             <?php if (isset($errors["email"])) : ?>
               <p class="error-message"><?= $errors["email"]?></p>
@@ -79,7 +79,7 @@
 
         <div class="text-center">
             <p class="text-muted mt-3">
-                Don't have an account? <a href="/register" class="forgot-password">Register</a>
+                Don't have an account? <a href="/TeamProjectManage/public/index.php/register" class="forgot-password">Register</a>
             </p>
         </div>
 

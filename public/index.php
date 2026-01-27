@@ -13,6 +13,7 @@ require BASE_PATH . "app/Core/functions.php";
 
 require BASE_PATH . "vendor/autoload.php";
 
+require base_path("bootstrap.php");
 
 $router = new Router();
 
