@@ -18,7 +18,8 @@ p {
 
 /*-------------------- Add Task Button Styles------------------------- */
 .add-project-button,
-.add-task-button {
+.add-task-button,
+.add-team-button {
     background: #0d6efd;
     color: #fff;
     border: none;
@@ -35,12 +36,15 @@ p {
 .add-project-button:hover,
 .add-project-button:focus,
 .add-task-button:hover,
-.add-task-button:focus {
+.add-task-button:focus,
+.add-team-button:hover,
+.add-team-button:focus {
     background-color: #0b5ed7;
 }
 
 .add-project-button:active,
-.add-task-button:active {
+.add-task-button:active,
+.add-team-button:active {
     transform: translateY(0);
     box-shadow: none;
 }
@@ -272,10 +276,13 @@ small {
 
 .popup-actions #cancelAddTask,
 .popup-actions #cancelAddProject,
+.popup-actions #cancelAddTeam,
 .popup-actions .add-project-button,
 .popup-actions .add-task-button,
+.popup-actions .add-team-button,
 .popup-actions .delete-task-button,
-.popup-actions .delete-project-button {
+.popup-actions .delete-project-button,
+.popup-actions .delete-team-button {
     background: #0d6efd;
     border: none;
     padding: 8px 12px;
@@ -288,45 +295,6 @@ small {
     color: #6c757d
 }
 
-/* Personal board styling */
-.personal-board {
-    margin-top: 18px;
-    padding-top: 12px;
-}
-
-.personal-board-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-}
-
-.personal-board-header h2 {
-    margin: 0;
-    font-size: 1.1rem;
-}
-
-.add-personal-task-button {
-    background: #0d6efd;
-    color: #fff;
-    border: none;
-    padding: 8px 12px;
-    border-radius: 6px;
-    cursor: pointer;
-}
-
-.add-personal-task-button:hover {
-    background: #0b5ed7;
-}
-
-.personal-list {
-    margin-top: 10px;
-}
-
-.personal-list details {
-    margin-bottom: 8px;
-}
-
 /* Manager Dashboard Styles */
 .manager-controls {
     display: flex;
@@ -334,47 +302,12 @@ small {
     margin-bottom: 30px;
     flex-wrap: wrap;
 }
-/* ----------Team List---------- */
-.team-list-button {
-    position: absolute;
-    right: 16px;
-    top: 12px;
-    z-index: 1;
-    padding: 4px 12px;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-}
-.team-list-button:hover { background: #9a9a9a4f; }
 
-#projectMembersContainer {
-    position: absolute;
-    right: 16px;
-    top: 48px;
-    min-width: 180px;
-    max-width: 260px;
-    background: #fff;
-    border: 1px solid #ddd;
-    border-radius: 8px;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
-    padding: 10px;
-    display: none;
-    z-index: 85;
-}
-
-#projectMembersContainer.open { display: block; }
-#projectMembersContainer .project-members-header { margin-bottom: 8px; }
-#projectMembersContainer .project-members-list { margin: 0; padding-left: 16px; max-height: 240px; overflow: auto; }
-#projectMembersContainer .project-members-list li { color: #333; padding: 4px 0; }
-#projectMembersContainer .project-members-list li.no-members { color: #6c757d; font-style: italic; }
-
-/* ---------------------------------------------------------- */
-
-.projects-section, .teams-section {
+.main-content, .teams-section {
     margin-bottom: 40px;
 }
 
-.projects-section h2, .teams-section h2 {
+.main-content h2, .teams-section h2 {
     color: #333;
     border-bottom: 2px solid #0d6efd;
     padding-bottom: 5px;
