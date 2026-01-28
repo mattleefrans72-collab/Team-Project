@@ -3,6 +3,8 @@
 namespace App\Core;
 
 class Authenticator {
+
+  // attemp to login user
   public function attemp ($email, $password) {
     $db = App::resolve("Core\Database");
 
@@ -17,6 +19,8 @@ class Authenticator {
     }
     return false; 
   }
+
+  //login contain id, email and their roles
   public static function login($user) {
     $_SESSION["user"] = [
     "id" => $user["id"],

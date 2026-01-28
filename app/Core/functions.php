@@ -1,10 +1,13 @@
 <?php 
 use App\Core\Response;
 use App\Core\Session;
+
+//testing
 function dd($value) {
   echo "<pre>" . var_dump($value) . "<pre>";
   die();
 }
+//set url
 function urlIs($value) {
   return $_SERVER["REQUEST_URI"] == $value;
 }

@@ -5,6 +5,8 @@ namespace App\Http\Forms;
 use App\Core\ValidationExeption;
 use App\Core\Validator;
 class RegisterForm {
+
+  //make errors if the critiria is not met
   protected $errors = [];
   public function __construct(public array $attribute) {
     if(!Validator::email($attribute["email"])) {
@@ -17,6 +19,8 @@ class RegisterForm {
       $this->errors["password"] = "Passwords does not match";
     }
   }
+
+  //check if erroers are made (throw or session is made) 
   public static function validate($attribute) {
     $instance = new RegisterForm($attribute);
 

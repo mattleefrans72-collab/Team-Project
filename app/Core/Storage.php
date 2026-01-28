@@ -2,6 +2,8 @@
 
 namespace App\Core;
 
+
+// simulate cookie
 class Storage {
   public static function storeData($data, $name) {
     $_SESSION[$name]["data"] = $data;

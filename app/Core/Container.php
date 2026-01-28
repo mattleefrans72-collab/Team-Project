@@ -2,6 +2,7 @@
 
 namespace App\Core;
 
+// class can be called as a funtion
 class Container {
   protected $bindings = [];
   public function bind($key, $resolver) {

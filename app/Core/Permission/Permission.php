@@ -7,6 +7,8 @@ class Permission {
     "manager" => Manager::class,
     "teamleader" => TeamLeader::class
   ];
+
+  //main funtion to check the user role and to their allowed page
   public static function resolve(array $keys) {
     if (!$keys) return;
 
