@@ -70,9 +70,6 @@
                         <i class="fas fa-lock"></i>
                     </span>
                     <input type="password" class="form-control" id="password2" name="password2" placeholder="Re enter your password" autocomplete="new-password">
-                    <span class="input-group-text password-toggle" id="togglePassword">
-                        <i class="fas fa-eye"></i>
-                    </span>
                 </div>
             </div>
             <?php if (isset($errors["password"])) : ?>

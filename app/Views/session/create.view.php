@@ -64,7 +64,7 @@
 
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <div class="form-check">
-                    <input class="form-check-input" type="checkbox" id="rememberMe">
+                    <input class="form-check-input" type="checkbox" name="rememberMe">
                     <label class="form-check-label" for="rememberMe">
                         Remember me
                     </label>

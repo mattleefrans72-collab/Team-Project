@@ -35,6 +35,7 @@ class Session {
 
     $params = session_get_cookie_params(); //destroy cookie link
     setcookie("PHPSESSID", '', time() - 3600, $params["path"], $params["domain"]);
+    setcookie('remember_me', '', time() - 3600, '/');
   }
 }
 

@@ -42,6 +42,7 @@ class RegistrationController {
     $id = $user["id"];
     Authenticator::login(["id" => $id, "email" => $email, "permission" => $permission]);
 
+    // delete  ???
     if ($_SESSION['user']['permission'] == 'manager' || $_SESSION['user']['permission'] == 'teamleader') {
       redirect('/TeamProjectManage/public/index.php/dashboard');
     } else {
