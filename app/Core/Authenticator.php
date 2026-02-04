@@ -44,8 +44,7 @@ class Authenticator {
 
   public static function logout() {
     $db = App::resolve("Core\Database");
-    $db->query("UPDATE Tokens SET token_hash = NULL, expires_at = NULL WHERE id = :id", ["id" => $_SESSION['user']['id']]);
-
+    $db->query("DELETE FROM Tokens WHERE user_id = :user_id", ['user_id' => $_SESSION['user']['id']]);
     Session::destroy();
   }  
   
