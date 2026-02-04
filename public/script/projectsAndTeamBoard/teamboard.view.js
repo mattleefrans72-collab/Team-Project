@@ -1,43 +1,34 @@
 document.addEventListener('DOMContentLoaded', function () {
-    localStorage.clear();
-    console.log('Local storage cleared on DOMContentLoaded for testing purposes.');
-
     // Task rendering for items to be stored in localStorage
     const tasksKey = 'tasks.v1';
-    const projectsKey = 'projects.v1';
 
     // Load and display project information for team board
     function loadTeamInfo() {
         const projectNameEl = document.getElementById('projectName');
-
         try {
-            const projectContext = getCurrentProjectContext();
-            if (!projectContext.projectId) {
-                if (projectNameEl) projectNameEl.textContent = 'No Project Assigned';
+            const sessionProject = sessionStorage.getItem('currentProject');
+            if (sessionProject) {
+                const ctx = JSON.parse(sessionProject);
+                if (projectNameEl) projectNameEl.textContent = ctx.projectName || 'No Project Assigned';
                 return;
             }
 
-            const projectsRaw = localStorage.getItem(projectsKey);
-            if (!projectsRaw) {
-                if (projectNameEl) projectNameEl.textContent = 'No Project Assigned';
+            // Fallback: if projectId is present in URL we can't resolve name client-side reliably
+            const urlParams = new URLSearchParams(window.location.search);
+            const pid = urlParams.get('projectId');
+            if (pid) {
+                if (projectNameEl) projectNameEl.textContent = 'Project';
                 return;
             }
 
-            const projects = JSON.parse(projectsRaw);
-            const currentProject = projects.find(p => p.id === projectContext.projectId);
-
-            if (currentProject) {
-                if (projectNameEl) projectNameEl.textContent = currentProject.projectName;
-            } else {
-                if (projectNameEl) projectNameEl.textContent = 'No Project Assigned';
-            }
+            if (projectNameEl) projectNameEl.textContent = 'No Project Assigned';
         } catch (e) {
             console.error('Error loading project info:', e);
             if (projectNameEl) projectNameEl.textContent = 'Error Loading Project';
         }
     }
 
-    // Popup show/hide
+    // Popup management
     const popup = document.getElementById('addTaskPopup');
     const cancelBtn = document.getElementById('cancelAddTask');
     const form = document.getElementById('add-task-form');
@@ -67,8 +58,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Use BroadcastChannel (when available) + storage event to notify other pages
     const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('teamboard') : null;
-    const board = document.querySelector('.board');
-    const taskArea = document.querySelector('.task-area'); // prefer task-area container for shared tasks
+    const taskArea = document.querySelector('.main-content'); // unified main content container for tasks/projects
     let editingId = null; // currently editing task id (null when adding)
 
     // --- user helpers ---------------------------------------------------------
@@ -114,64 +104,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
         return { projectId: null, projectName: null, source: 'default' };
     }
-
-
-    //------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-    // Calendar integration
-
-    // Calendar integration settings (placeholder endpoint until URL provided)
-    const calendar = ''; // set to final endpoint URL when available
-    const calendarAllStorageKey = 'teamboard.calendar.tasks'; // stores full tasks array for calendar
-
-    // Convert date display (DD-MM-YYYY) to ISO (YYYY-MM-DD) to be sent to calendar
-    function displayToIso(display) {
-        if (!display) return '';
-        const m = (display || '').trim().match(/^(\d{2})-(\d{2})-(\d{4})$/);
-        if (!m) return '';
-        return m[3] + '-' + m[2] + '-' + m[1];
-    }
-
-    // Build payload for single task for calendar
-    function singleTaskPayload(task) {
-        return {
-            id: task.id,
-            title: task.title || '',
-            description: task.description || '',
-            dueIso: task.dueIso || displayToIso(task.due || ''), // YYYY-MM-DD
-            assignee: task.assignee || '',
-            status: task.status || 'status-todo'
-        };
-    }
-
-    // Build payload for all tasks and send as a single array to calendar
-    function allTasksPayload(tasksArr) {
-        const mapped = (tasksArr || []).map(t => singleTaskPayload(t));
-        console.log('All tasks payload for calendar:', mapped);
-        return {
-            tasks: mapped //tasks now have properties from const mapped
-        };
-    }
-
-    function sendAllTasksToCalendar() {
-        try {
-            const payload = allTasksPayload(tasks);
-            console.log('Sending all tasks to calendar:', payload);
-            const raw = JSON.stringify(payload);
-            try { localStorage.setItem(calendarAllStorageKey, raw); } catch (e) { console.warn('Failed to write calendar tasks to localStorage', e); }
-            try { if ('BroadcastChannel' in window) new BroadcastChannel('teamboard-calendar').postMessage({ type: 'tasks-updated', payload }); } catch (e) { }
-            if (calendar) {  // currently empty string; set to final endpoint URL when available
-                fetch(calendar, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: raw }).catch(err => console.warn('Calendar POST failed', err));
-            }
-        } catch (err) {
-            console.error('sendAllTasksToCalendar error', err);
-        }
-    }
-
-    //------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+    
 
     // Show or hide the "no tasks" message based on current tasks in storage
     function EmptyMsgDisplay() {
-        const emptyMsg = document.getElementById('EmptyMsg');
+        const emptyMsg = document.getElementById('EmptyMsg') || document.getElementById('EmptyMsg-TeamBoard');
         const raw = localStorage.getItem(tasksKey);
         if (!raw || raw == '[]') {
             if (emptyMsg) emptyMsg.style.display = '';
@@ -196,7 +133,6 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-
     // Save tasks to localStorage
     function saveTasks(arr) {
         const raw = JSON.stringify(arr, null, 2);
@@ -207,7 +143,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
         EmptyMsgDisplay();
     }
-
 
     // Create a task element
     function createTaskElement(task) {
@@ -269,7 +204,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 if ((t.risk || '').toLowerCase() !== 'high') return;
                 t.status = 'status-review';
                 saveTasks(tasks);
-                try { sendAllTasksToCalendar(); } catch (err) { console.warn('Failed to send calendar tasks after review mark', err); }
                 showAll();
             });
         }
@@ -295,7 +229,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 // set back to todo (original state)
                 t.status = 'status-todo';
                 saveTasks(tasks);
-                try { sendAllTasksToCalendar(); } catch (err) { console.warn('Failed to send calendar snapshot after marking incomplete', err); }
                 showAll();
             });
         }
@@ -368,7 +301,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (tasks === null) {
         // collect raw displayed values
-        const seed = Array.from(document.querySelectorAll('.task-area > details')).map(function (detail) {
+        const seed = Array.from(document.querySelectorAll('.main-content > details')).map(function (detail) {
             const title = detail.querySelector('.task-title')?.textContent?.trim() || '';
             const description = detail.querySelector('.details-body p')?.textContent?.trim() || '';
 
@@ -399,7 +332,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     } else {
         // clear existing details to prevent duplicates
-        document.querySelectorAll('.task-area > details').forEach(function (n) { n.remove(); });
+        document.querySelectorAll('.main-content > details').forEach(function (n) { n.remove(); });
     }
 
     // if tasks loaded from storage, normalise to ensure ISO dates
@@ -429,7 +362,6 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-
     showAll();
     
     // Load team information for team leader dashboard
@@ -457,8 +389,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (idx !== -1) { // if task found
                     tasks[idx] = { ...tasks[idx], ...values }; // update tasks[idx] with values from values variable
                 }
-                // send updated task to calendar 
-                if (idx !== -1) sendAllTasksToCalendar(); // if task found, send updated tasks
                 editingId = null;
             } else {
                 console.log('--------------------------')
@@ -466,13 +396,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 // create new task with id if not editing
                 const newTask = { id: generateId(), ...values }; // create new task with id
                 tasks.push(newTask);
-                sendAllTasksToCalendar();
             }
             saveTasks(tasks);
-
-            // Update and show project members for current project (if any)
-            const pid = values.projectId || (projectContext && projectContext.projectId) || null;
-
             showAll();
             form.reset();
             // cleanup edit state and close
@@ -525,14 +450,10 @@ document.addEventListener('DOMContentLoaded', function () {
                     if (!confirm('Delete this task?')) return;
 
                     // recalculate projectId before removing task
-                    const deletedTask = tasks.find(t => t.id === id);
-                    const deletedPid = deletedTask ? deletedTask.projectId : null;
                     tasks = tasks.filter(t => t.id !== id);
                     saveTasks(tasks);
                     console.log('--------------------------')
                     console.log('Task deleted:', id);
-                    // send tasks to calendar to sync
-                    try { sendAllTasksToCalendar(); } catch (e) { console.warn('Failed to send calendar snapshot after delete', e); }
                     showAll();
                     cleanupEditState();
                     closePopup();
@@ -546,6 +467,7 @@ document.addEventListener('DOMContentLoaded', function () {
         openPopup();
     }
 
+    // Toggle task done status
     function toggleTaskDone(id) {
         const task = tasks.find(t => t.id === id);
         if (!task) return;
@@ -555,8 +477,6 @@ document.addEventListener('DOMContentLoaded', function () {
             task.status = 'status-done';
         }
         saveTasks(tasks);
-        // send tasks to calendar to sync
-        try { sendAllTasksToCalendar(); } catch (e) { console.warn('Failed to send calendar snapshot after toggle', e); }
         showAll();
     }
 

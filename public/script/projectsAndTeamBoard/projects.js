@@ -1,11 +1,8 @@
 document.addEventListener('DOMContentLoaded', function () {
-    console.log('Manager Dashboard initialized');
+    console.log('Projects module initialized');
 
     // Storage keys
     const projectsKey = 'projects.v1';
-    
-    // Use BroadcastChannel for cross-tab communication
-    const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('teamboard-manager') : null;
 
     // Popup elements
     const projectPopup = document.getElementById('addProjectPopup');
@@ -154,7 +151,6 @@ document.addEventListener('DOMContentLoaded', function () {
         const meta = document.createElement('div');
         meta.className = 'project-meta';
         meta.innerHTML = `
-            <div><strong>Team Leader:</strong> ${project.teamLeader || 'N/A'}</div>
             <div><strong>Start Date:</strong> ${project.startDate || 'N/A'}</div>
             <div><strong>Target End:</strong> ${project.endDate || 'N/A'}</div>
         `;
@@ -163,21 +159,22 @@ document.addEventListener('DOMContentLoaded', function () {
         actions.className = 'project-actions';
         
         const viewBtn = document.createElement('button');
-        viewBtn.textContent = 'View Team Tasks';
+        viewBtn.textContent = 'View Teams';
         viewBtn.className = 'view-team-button';
         viewBtn.addEventListener('click', function() {
-            viewProjectTasks(project.id);
+            viewProjectTeams(project.id);
         });
-        
+
+        // Edit button for managers only — append only when permission is manager
         const editBtn = document.createElement('button');
         editBtn.textContent = 'Edit Project';
         editBtn.className = 'edit-project-button';
-        editBtn.addEventListener('click', function() {
-            editProject(project.id);
-        });
+        editBtn.addEventListener('click', function () { editProject(project.id); });
 
         actions.appendChild(viewBtn);
-        actions.appendChild(editBtn);
+        if (userPermission === 'manager') {
+            actions.appendChild(editBtn);
+        }
 
         details.appendChild(meta);
         details.appendChild(actions);
@@ -193,7 +190,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const projectsArea = document.querySelector('.projects-area');
         if (!projectsArea) return;
 
-        // Remove existing project cards
+        // Remove existing project cards / refresh
         projectsArea.querySelectorAll('.project-card').forEach(card => card.remove());
 
         if (!projects || projects.length === 0) {
@@ -201,10 +198,7 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
 
-        projects.forEach(project => {
-            const element = createProjectElement(project);
-            projectsArea.appendChild(element);
-        });
+        projects.forEach(project => projectsArea.appendChild(createProjectElement(project)));
 
         EmptyMsgDisplayProjects();
     }
@@ -250,21 +244,18 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     // Helper functions for team management
-    function viewProjectTasks(projectId) {
+    function viewProjectTeams(projectId) {
         const project = projects.find(p => p.id === projectId);
         console.log('Project ID:', projectId);
         if (!project) return;
 
-        console.log('Viewing tasks for project:', project.projectName);
-        // Set project context in session storage and redirect to team board page
-        sessionStorage.setItem('currentProject', JSON.stringify({
-            projectId: project.id,
-            projectName: project.projectName,
-            teamLeader: project.teamLeader || ''
-        }));
+        console.log('Viewing teams for project:', project.projectName);
+        // Set project context in session storage (teamLeader included only if present)
+        const payload = { projectId: project.id, projectName: project.projectName };
+        sessionStorage.setItem('currentProject', JSON.stringify(payload));
 
-        // Open team board with corresponding project context
-        window.open(`teamboard?projectId=${project.id}`, '_self');
+        // Open project teams page with corresponding project context
+        window.open(`project_teams?projectId=${project.id}&projectName=${encodeURIComponent(project.projectName)}`, '_self');
     }
 
     // edit functionality
@@ -279,7 +270,6 @@ document.addEventListener('DOMContentLoaded', function () {
         populateTeamLeaderSelect();
         projectForm.setAttribute('data-editing', projectId);
         projectForm.projectName.value = project.projectName || '';
-        projectForm.teamLeader.value = project.teamLeader || '';
         projectForm.startDate.value = project.startDate || '';
         projectForm.endDate.value = project.endDate || '';
 

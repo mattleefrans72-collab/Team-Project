@@ -3,12 +3,13 @@ namespace App\Controllers;
 
 class TeamBoardController {
     public function index() {
-        if (!isset($_GET['projectId'])) {
-            die("No project selected.");
+        if (!isset($_GET['teamId'])) {
+            die("No team selected.");
         }
-        $projectId = $_GET['projectId'];
-        // Pass $projectId to the view
-        view('projectsAndTeamBoard/teamboard.php', ['projectId' => $projectId]);
+        $teamId = $_GET['teamId'];
+        // Pass $teamId to the view
+        view('projectsAndTeamBoard/teamboard.php', ['teamId' => $teamId]);
     }
 
 }
+?>

@@ -7,22 +7,14 @@
     <title>Projects</title>
     <link href="\..\TeamProjectManage/bootstrap-5.3.8-dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="\..\TeamProjectManage/public/style/teamboard/teamboard.view.css">
+    <link rel="stylesheet" href="\..\TeamProjectManage/public/style/projectsAndTeamBoard/projectsAndTeamBoard.css">
     <link rel="stylesheet" href="\..\TeamProjectManage/public/style/nav.css">
+    <script src="scripts/projectsAndTeamBoard/projects.js"></script>
 </head>
 
-<body>
+<body data-user-permission="<?php echo isset($_SESSION['user']['permission']) ? $_SESSION['user']['permission'] : 'employee'; ?>">
     <?php view('partials/nav.php') ?>
-    <?php
-    // Dummy "database" of employees for now. Replace with real DB call later.
-    $EXAMPLE = [
-        ['id' => 1, 'name' => 'Alice Johnson'],
-        ['id' => 2, 'name' => 'Bob Smith'],
-        ['id' => 3, 'name' => 'Carlos Martinez'],
-        ['id' => 4, 'name' => 'Diana Lee']
-    ];
-    ?>
-    <div class="main-content" id="mainContent">
+    <div class="board-content" id="mainContent">
 
         <?php if ($_SESSION['user']['permission'] == 'manager'): ?>
             <!-- Add project popup (initially hidden) -->
@@ -33,15 +25,6 @@
                         <label>
                             Project name
                             <input type="text" name="projectName" id="project-name-popup" maxlength="50" required />
-                        </label>
-                        <label>
-                            Appoint team leader
-                            <select name="teamLeader" id="team-leader-popup" required>
-                                <option value="">Select a team leader</option>
-                                <?php foreach ($EXAMPLE as $emp): ?>
-                                    <option value="<?= htmlspecialchars($emp['name'], ENT_QUOTES) ?>"><?= htmlspecialchars($emp['name']) ?></option>
-                                <?php endforeach; ?>
-                            </select>
                         </label>
                         <label>
                             Start date
@@ -81,7 +64,7 @@
 
             <?php endif; ?>
 
-            <div class="projects-section">
+            <div class="main-content">
                 <div class="projects-area">
                     <p id="EmptyMsg-Projects">No projects created yet.
                         <?php if ($_SESSION['user']['permission'] == 'manager'):

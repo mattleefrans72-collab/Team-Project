@@ -1,15 +1,15 @@
 <?php
-
-$router->get('/register', 'App\\Controllers\\RegistrationController@index')->only('guest');
-
+$router->get('/TeamProjectManage/public/index.php/register', 'App\\Controllers\\RegistrationController@index')->only('guest');
+$router->post('/TeamProjectManage/public/index.php/register', 'App\\Controllers\\RegistrationController@store')->only('guest');
 //Login
 $router->get('/TeamProjectManage/public/', 'App\\Controllers\\SessionController@index')->only('guest');
 $router->post('/TeamProjectManage/public/', 'App\\Controllers\\SessionController@store')->only('guest');
 $router->delete('/TeamProjectManage/public/', 'App\\Controllers\\SessionController@destroy')->only('auth');
 
+// Projects and Team Boards
 $router->get('/TeamProjectManage/public/index.php/projects', 'App\\Controllers\\ProjectsController@index')->only('auth');
+$router->get('/TeamProjectManage/public/index.php/project_teams', 'App\\Controllers\\ProjectTeamsController@index')->only('auth');
 $router->get('/TeamProjectManage/public/index.php/teamboard', 'App\\Controllers\\TeamBoardController@index')->only('auth');
-
 
 $router->get('/TeamProjectManage/public/index.php/todo', 'App\\Controllers\\TodoController@index')->only('auth')->perms(['employee']);
 
@@ -45,4 +45,4 @@ $router->get('/TeamProjectManage/public/index.php/mylist', 'App\\Controllers\\Li
 
 $router->get('/TeamProjectManage/public/index.php/analytics', 'App\\Controllers\\AnalyticsController@index')->only('auth')->perms(['teamleader', 'employee']);
 
-?> 
+?>

@@ -7,13 +7,14 @@
     <title>Team Board</title>
     <link href="\..\TeamProjectManage/bootstrap-5.3.8-dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="\..\TeamProjectManage/public/style/teamboard/teamboard.view.css">
+    <link rel="stylesheet" href="\..\TeamProjectManage/public/style/projectsAndTeamBoard/projectsAndTeamBoard.css">
     <link rel="stylesheet" href="\..\TeamProjectManage/public/style/nav.css">
+    <script src="scripts/projectsAndTeamBoard/teamboard.js"></script>
 </head>
 
 <body>
     <?php view('partials/nav.php') ?>
-    <div class="main-content" id="mainContent">
+    <div class="board-content" id="mainContent">
         
         <?php if ($_SESSION['user']['permission'] == 'manager' || $_SESSION['user']['permission'] == 'teamleader'): ?>
         <!-- Add task popup (Initially hidden) (for managers and team leaders only) -->
@@ -80,12 +81,14 @@
             <p>Click a task to see details and updates</p>
             
             <?php if ($_SESSION['user']['permission'] != 'employee'): ?>
-            <button id="addTaskButton" class="add-task-button" type="button">Add New Task</button>
+            <div class="manager-controls">
+                <button id="addTaskButton" class="add-task-button" type="button">Add New Task</button>
+            </div>
             <?php endif; ?>
 
             <!-- Task Area - Tasks will show here -->
-            <div class="task-area">
-                <p id="EmptyMsg">Tasks will be displayed here. Click "Add New Task" to create a new task.</p>
+            <div class="main-content">
+                <p id="EmptyMsg-TeamBoard">Tasks will be displayed here. Click "Add New Task" to create a new task.</p>
             </div>
 
         </div>
