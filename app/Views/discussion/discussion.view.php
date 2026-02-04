@@ -12,7 +12,9 @@
 <link rel="stylesheet" href="\..\TeamProjectManage/public/style/nav.css">
 </head>
 <body>
-<?php view('partials/nav.php') ?>
+<?php view('partials/nav.php') 
+//Comment 
+?>
 <!-- Main content page where all discussions are displayed-->
 <div class="main-content" id="mainContent">
     
