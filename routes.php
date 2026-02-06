@@ -45,4 +45,4 @@ $router->get('/TeamProjectManage/public/index.php/mylist', 'App\\Controllers\\Li
 
 $router->get('/TeamProjectManage/public/index.php/analytics', 'App\\Controllers\\AnalyticsController@index')->only('auth')->perms(['teamleader', 'employee']);
 
-?> 
+?>
