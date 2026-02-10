@@ -1,10 +1,10 @@
 document.addEventListener('DOMContentLoaded', function () {
-    console.log('Projects module initialized');
 
-    const userPermission = window.USER_PERMISSION || document.body.dataset.userPermission || 'employee';
+    const currentUser = window.__USER || null;
+    const userPermission = (currentUser && currentUser.permission) || window.USER_PERMISSION || document.body.dataset.userPermission || 'employee'; 
 
-    // Storage keys
-    const projectsKey = 'projects.v1';
+    // API base for projects
+    const API_BASE = '/TeamProjectManage/public/index.php/api/projects';
 
     // Popup elements
     const projectPopup = document.getElementById('addProjectPopup');
@@ -44,8 +44,6 @@ document.addEventListener('DOMContentLoaded', function () {
         addProjectBtn.addEventListener('click', function (e) {
             e.preventDefault();
             if (projectForm) projectForm.reset();
-            // refresh team leader options before opening
-            populateTeamLeaderSelect();
             openProjectPopup();
         });
     }
@@ -68,70 +66,61 @@ document.addEventListener('DOMContentLoaded', function () {
         return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
     }
 
-    // Populate the team leader <select> from a server-side list only.
-    function populateTeamLeaderSelect() {
-        try {
-            const sel = document.getElementById('team-leader-popup'); // sel for select - team leader
-            if (!sel) return;
 
-            // If a server-provided JS list exists, rebuild the select from it.
-            if (!window.EXAMPLE_EMPLOYEES || !Array.isArray(window.EXAMPLE_EMPLOYEES) || window.EXAMPLE_EMPLOYEES.length === 0) {
-                // No client-side list available — assume server rendered the options and do nothing.
-                return;
-            }
-
-            sel.innerHTML = ''; //  clear existing options
-            const placeholder = document.createElement('option');
-            placeholder.value = '';
-            placeholder.textContent = 'Select a team leader';
-            sel.appendChild(placeholder);
-
-            window.EXAMPLE_EMPLOYEES.forEach(n => {
-                const empOption = document.createElement('option'); // emp for employee 
-                empOption.value = n;
-                empOption.textContent = n;
-                sel.appendChild(empOption);
-            });
-        } catch (e) {
-            // silent fail
-        }
-    }
-
+    // Empty message handling
     function EmptyMsgDisplayProjects() {
-        const raw = localStorage.getItem(projectsKey);
         const emptyMsg = document.getElementById('EmptyMsg-Projects');
-        if (!raw || raw == '[]') {
+        if (!projects || projects.length === 0) {
             if (emptyMsg) emptyMsg.style.display = '';
         } else {
             if (emptyMsg) emptyMsg.style.display = 'none';
         }
     }
 
-    // *** Will be changed to use server-side storage in future ***
-    // Load data from localStorage
-    function loadProjects() {
+    // API helpers
+    async function fetchProjectsFromDatabase() {
         try {
-            const raw = localStorage.getItem(projectsKey);
-            if (!raw || raw == '[]') return [];
-            return JSON.parse(raw);
+            const res = await fetch(API_BASE);
+            if (!res.ok) return [];
+            const data = await res.json();
+            return (data || []).map(p => ({
+                id: p.id,
+                projectName: p.project_name || '',
+                startDate: p.start_date || '',
+                endDate: p.end_date || ''
+            }));
+        } catch (e) { console.warn('Failed to fetch projects', e); return []; }
+    }
+
+    async function createProjectInDatabase(payload) {
+        const res = await fetch(API_BASE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        if (!res.ok) return null;
+        try {
+            return await res.json();
         } catch (e) {
-            console.warn('Failed to load projects', e);
-            return [];
+            console.warn('Create project response not JSON');
+            return null;
         }
     }
 
-    // *** Will be changed to use server-side storage in future ***
-    // Save data to localStorage
-    function saveProjects(arr) {
-        const raw = JSON.stringify(arr, null, 2);
-        console.log('Saving projects:', raw);
-        localStorage.setItem(projectsKey, raw);
-        try { if (bc) bc.postMessage({ type: 'projects-updated', payload: raw }); } catch (e) { }
-        EmptyMsgDisplayProjects();
+    async function updateProjectInDatabase(payload) {
+        const res = await fetch(`${API_BASE}/update`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        if (!res.ok) return null;
+        try {
+            return await res.json();
+        } catch (e) {
+            console.warn('Update project response not JSON');
+            return null;
+        }
+    }
+
+    async function deleteProjectInDatabase(id) {
+        const res = await fetch(`${API_BASE}/delete`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+        return res.ok ? await res.json() : null;
     }
 
     // Initialize data
-    let projects = loadProjects();
+    let projects = [];
 
     // Create project element for display
     function createProjectElement(project) {
@@ -207,38 +196,41 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Project form submission
     if (projectForm) {
-        projectForm.addEventListener('submit', function(e) {
+        projectForm.addEventListener('submit', async function(e) {
             e.preventDefault();
             const formData = new FormData(projectForm);
             const editingId = projectForm.getAttribute('data-editing');
 
-            if (editingId) {
-                // Update existing project
-                const project = projects.find(p => p.id === editingId);
-                if (project) {
-                    project.projectName = (formData.get('projectName') || '').trim();
-                    project.teamLeader = (formData.get('teamLeader') || '').trim();
-                    project.startDate = formData.get('startDate');
-                    project.endDate = formData.get('endDate');
-                    saveProjects(projects);
-                    console.log('Project updated:', project);
-                    renderProjects();
+            try {
+                if (editingId) {
+                    // Update existing project via API
+                    const payload = {
+                        id: editingId,
+                        projectName: (formData.get('projectName') || '').trim(),
+                        startDate: formData.get('startDate'),
+                        endDate: formData.get('endDate'),
+                    };
+                    const res = await updateProjectInDatabase(payload); // res for response
+                    if (!res || res.error) throw new Error(res && res.error ? res.error : 'Update failed');
+                } else {
+                    // Create new project via API
+                    const payload = {
+                        projectName: (formData.get('projectName') || '').trim(),
+                        startDate: formData.get('startDate') || null,
+                        endDate: formData.get('endDate') || null
+                    };
+                    const res = await createProjectInDatabase(payload); // res for response
+                    if (!res || res.error) throw new Error(res && res.error ? res.error : 'Create failed');
                 }
-            } else {
-                // Create new project (existing behavior)
-                const projectData = {
-                    id: generateId(),
-                    projectName: (formData.get('projectName') || '').trim(),
-                    teamLeader: (formData.get('teamLeader') || '').trim(),
-                    startDate: formData.get('startDate'),
-                    endDate: formData.get('endDate'),
-                    createdDate: new Date().toISOString().split('T')[0]
-                };
-                projects.push(projectData);
-                saveProjects(projects);
-                console.log('Project created:', projectData);
-                renderProjects();
+            } catch (e) {
+                console.warn('Project save failed', e);
+                alert('Failed to save project. Please try again.');
+                return;
             }
+
+            // refresh list from server
+            projects = await fetchProjectsFromDatabase();
+            renderProjects();
 
             // Close popup and reset form
             closeProjectPopup();
@@ -248,16 +240,9 @@ document.addEventListener('DOMContentLoaded', function () {
     // Helper functions for team management
     function viewProjectTeams(projectId) {
         const project = projects.find(p => p.id === projectId);
-        console.log('Project ID:', projectId);
         if (!project) return;
-
-        console.log('Viewing teams for project:', project.projectName);
-        // Set project context in session storage (teamLeader included only if present)
-        const payload = { projectId: project.id, projectName: project.projectName };
-        sessionStorage.setItem('currentProject', JSON.stringify(payload));
-
-        // Open project teams page with corresponding project context
-        window.open(`project_teams?projectId=${project.id}&projectName=${encodeURIComponent(project.projectName)}`, '_self');
+        // Navigate to project teams page using query params (server will receive and render)
+        window.open(`project_teams?projectId=${project.id}&projectName=${encodeURIComponent(project.projectName || '')}`, '_self');
     }
 
     // edit functionality
@@ -265,11 +250,8 @@ document.addEventListener('DOMContentLoaded', function () {
         const project = projects.find(p => p.id === projectId);
         if (!project) return;
 
-        console.log('Editing project:', project.projectName);
         // fill the popup form with existing values
         if (!projectForm) return;
-        // ensure the team leader select is populated before setting value
-        populateTeamLeaderSelect();
         projectForm.setAttribute('data-editing', projectId);
         projectForm.projectName.value = project.projectName || '';
         projectForm.startDate.value = project.startDate || '';
@@ -287,15 +269,17 @@ document.addEventListener('DOMContentLoaded', function () {
             del.id = 'deleteProjectButton';
             del.className = 'delete-project-button';
             del.textContent = 'Delete';
-            del.addEventListener('click', function () {
+            del.addEventListener('click', async function () {
                 if (!confirm('Delete this project? This cannot be undone.')) return;
-                // remove project
-                const index = projects.findIndex(p => p.id === projectId);
-                if (index >= 0) {
-                    projects.splice(index, 1);
-                    saveProjects(projects);
-                    renderProjects();
+                try {
+                    await deleteProjectInDatabase(projectId);
+                } catch (e) {
+                    console.warn('Failed to delete project via API', e);
+                    const index = projects.findIndex(p => p.id === projectId);
+                    if (index >= 0) projects.splice(index, 1);
                 }
+                projects = await fetchProjectsFromDatabase();
+                renderProjects();
                 closeProjectPopup();
             });
             // put delete before the cancel button
@@ -307,6 +291,9 @@ document.addEventListener('DOMContentLoaded', function () {
         openProjectPopup();
     }
 
-    // Initial render
-    renderProjects();
+    // Initial load and render
+    (async function init() {
+        projects = await fetchProjectsFromDatabase();
+        renderProjects();
+    })();
 });
