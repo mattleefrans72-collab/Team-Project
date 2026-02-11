@@ -108,7 +108,7 @@
             </div>
         </div>
         
-        <!-- Quick Filters -->
+  
         <div class="mb-6 flex gap-4 flex-wrap">
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-2">Project</label>
@@ -140,7 +140,7 @@
             </div>
         </div>
 
-        <!-- Key Metrics -->
+   
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
             <div class="stat-card bg-white rounded-lg shadow p-6">
                 <div class="flex items-center justify-between mb-2">
@@ -187,7 +187,7 @@
             </div>
         </div>
 
-        <!-- Projects Grid - Clickable Cards -->
+   
         <div class="bg-white rounded-lg shadow mb-8">
             <div class="p-6 border-b border-gray-200">
                 <div class="flex justify-between items-center">
@@ -197,14 +197,14 @@
             </div>
             <div class="p-6">
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6" id="projectsGrid">
-                    <!-- Projects will be rendered here by JavaScript -->
+                  
                 </div>
             </div>
         </div>
 
-        <!-- Productivity Analytics -->
+       
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-            <!-- Team Productivity Trends -->
+          
             <div class="bg-white rounded-lg shadow p-6">
                 <h3 class="text-lg font-bold text-gray-900 mb-4">Team Productivity Trends</h3>
                 <div class="productivity-chart">
@@ -212,7 +212,7 @@
                 </div>
             </div>
 
-            <!-- Task Distribution -->
+          
             <div class="bg-white rounded-lg shadow p-6">
                 <h3 class="text-lg font-bold text-gray-900 mb-4">Task Distribution by Status</h3>
                 <div class="task-distribution-chart">
@@ -221,7 +221,7 @@
             </div>
         </div>
 
-        <!-- Team Workload Matrix -->
+       
         <div class="bg-white rounded-lg shadow">
             <div class="p-6 border-b border-gray-200">
                 <h2 class="text-xl font-bold text-gray-900">Team Workload Analysis</h2>
@@ -229,14 +229,14 @@
             </div>
             <div class="p-6">
                 <div class="space-y-4" id="workloadMatrix">
-                    <!-- Workload bars will be rendered here -->
+                    
                 </div>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Project Details Modal -->
+
 <div class="modal fade" id="projectModal" tabindex="-1">
     <div class="modal-dialog modal-xl">
         <div class="modal-content">
@@ -247,13 +247,13 @@
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body" id="projectModalBody">
-                <!-- Project details will be loaded here -->
+               
             </div>
         </div>
     </div>
 </div>
 
-<!-- Person Details Modal -->
+
 <div class="modal fade" id="personModal" tabindex="-1">
     <div class="modal-dialog modal-xl">
         <div class="modal-content">
@@ -264,7 +264,7 @@
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body" id="personModalBody">
-                <!-- Person details will be loaded here -->
+                
             </div>
         </div>
     </div>
@@ -274,7 +274,7 @@
 <?php requireModule(['nav']) ?>
 
 <script>
-// Projects Data
+
 const projects = [
     {
         id: 1,
@@ -368,7 +368,7 @@ const projects = [
     }
 ];
 
-// Team Members Data
+
 const teamMembers = [
     { name: 'Alice Johnson', role: 'Team Leader', currentTasks: 5, capacity: 8, completed: 12, productivity: 85 },
     { name: 'Bob Smith', role: 'Developer', currentTasks: 6, capacity: 8, completed: 10, productivity: 78 },
@@ -382,7 +382,7 @@ const teamMembers = [
     { name: 'Jack Thompson', role: 'Security Expert', currentTasks: 4, capacity: 8, completed: 13, productivity: 82 }
 ];
 
-// Render Projects Grid
+
 function renderProjects() {
     const grid = document.getElementById('projectsGrid');
     grid.innerHTML = projects.map(project => `
@@ -471,17 +471,17 @@ function renderProjects() {
     `).join('');
 }
 
-// Show Person Details in Modal
+
 function showPersonDetails(personName) {
     const person = teamMembers.find(m => m.name === personName);
     if (!person) return;
 
-    // Find all projects this person is involved in
+   
     const personProjects = projects.filter(project => 
         project.team.some(member => member.name === personName)
     );
 
-    // Generate mock tasks for this person (in real app, this would come from database)
+    
     const personTasks = [];
     personProjects.forEach(project => {
         const tasksForProject = generateTasksForPerson(person, project);
@@ -653,17 +653,17 @@ function showPersonDetails(personName) {
         </div>
     `;
 
-    // Show modal
+
     const modal = new bootstrap.Modal(document.getElementById('personModal'));
     modal.show();
 
-    // Render performance chart after modal is shown
+ 
     setTimeout(() => {
         renderPersonPerformanceChart(person);
     }, 300);
 }
 
-// Generate tasks for a person (mock data - in real app this comes from database)
+
 function generateTasksForPerson(person, project) {
     const tasks = [];
     const taskTemplates = [
@@ -676,11 +676,11 @@ function generateTasksForPerson(person, project) {
     ];
 
     const statuses = ['todo', 'progress', 'review', 'done'];
-    const numTasks = Math.floor(Math.random() * 3) + 1; // 1-3 tasks per project
+    const numTasks = Math.floor(Math.random() * 3) + 1; 
 
     for (let i = 0; i < numTasks && i < person.currentTasks; i++) {
         const template = taskTemplates[Math.floor(Math.random() * taskTemplates.length)];
-        const daysOffset = Math.floor(Math.random() * 20) - 5; // -5 to +15 days
+        const daysOffset = Math.floor(Math.random() * 20) - 5; 
         const dueDate = new Date();
         dueDate.setDate(dueDate.getDate() + daysOffset);
 
@@ -697,12 +697,12 @@ function generateTasksForPerson(person, project) {
     return tasks;
 }
 
-// Render person performance chart
+
 function renderPersonPerformanceChart(person) {
     const ctx = document.getElementById('personPerformanceChart');
     if (!ctx) return;
 
-    // Generate mock weekly data
+   
     const weekDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     const baseProductivity = person.productivity;
     const weeklyData = weekDays.map(() => baseProductivity + (Math.random() * 20 - 10));
@@ -743,7 +743,7 @@ function renderPersonPerformanceChart(person) {
     });
 }
 
-// Show Project Details in Modal
+
 function showProjectDetails(projectId) {
     const project = projects.find(p => p.id === projectId);
     if (!project) return;
@@ -893,17 +893,17 @@ function showProjectDetails(projectId) {
         </div>
     `;
 
-    // Show modal
+
     const modal = new bootstrap.Modal(document.getElementById('projectModal'));
     modal.show();
 
-    // Render timeline chart after modal is shown
+  
     setTimeout(() => {
         renderProjectTimelineChart(project);
     }, 300);
 }
 
-// Render Project Timeline Chart
+
 function renderProjectTimelineChart(project) {
     const ctx = document.getElementById('projectTimelineChart');
     if (!ctx) return;
@@ -953,7 +953,7 @@ function renderProjectTimelineChart(project) {
     });
 }
 
-// Render Workload Matrix
+
 function renderWorkloadMatrix() {
     const container = document.getElementById('workloadMatrix');
     container.innerHTML = teamMembers.map(member => {
@@ -995,7 +995,7 @@ function renderWorkloadMatrix() {
     }).join('');
 }
 
-// Productivity Chart
+
 function renderProductivityChart() {
     const ctx = document.getElementById('productivityChart');
     new Chart(ctx, {
@@ -1049,7 +1049,6 @@ function renderProductivityChart() {
     });
 }
 
-// Task Distribution Chart
 function renderTaskDistributionChart() {
     const ctx = document.getElementById('taskDistributionChart');
     new Chart(ctx, {
@@ -1079,14 +1078,12 @@ function renderTaskDistributionChart() {
     });
 }
 
-// Global filter state
 let currentFilters = {
     project: 'all',
     timeRange: 'This Week',
     team: 'all'
 };
 
-// Filter Functions
 document.getElementById('projectFilter').addEventListener('change', function() {
     currentFilters.project = this.value;
     applyFilters();
@@ -1102,25 +1099,24 @@ document.getElementById('teamFilter').addEventListener('change', function() {
     applyFilters();
 });
 
-// Apply all filters
+
 function applyFilters() {
     let filteredProjects = [...projects];
     let filteredMembers = [...teamMembers];
     
-    // Filter by specific project
+
     if (currentFilters.project !== 'all') {
         const projectId = parseInt(currentFilters.project);
         filteredProjects = projects.filter(p => p.id === projectId);
         
-        // Filter team members to only those in selected project
+       
         const selectedProject = projects.find(p => p.id === projectId);
         if (selectedProject) {
             const teamNames = selectedProject.team.map(m => m.name);
             filteredMembers = teamMembers.filter(m => teamNames.includes(m.name));
         }
     }
-    
-    // Filter by team type
+
     if (currentFilters.team !== 'all') {
         const teamType = currentFilters.team.toLowerCase();
         filteredMembers = filteredMembers.filter(m => {
@@ -1135,7 +1131,7 @@ function applyFilters() {
         });
     }
     
-    // Re-render with filtered data
+
     renderProjectsFiltered(filteredProjects);
     renderWorkloadMatrixFiltered(filteredMembers);
     updateMetrics(filteredProjects);
@@ -1145,7 +1141,7 @@ function applyFilters() {
     console.log('Filtered members:', filteredMembers.length);
 }
 
-// Render filtered projects
+
 function renderProjectsFiltered(projectsToRender) {
     const grid = document.getElementById('projectsGrid');
     
@@ -1246,7 +1242,6 @@ function renderProjectsFiltered(projectsToRender) {
     `).join('');
 }
 
-// Render filtered workload
 function renderWorkloadMatrixFiltered(membersToRender) {
     const container = document.getElementById('workloadMatrix');
     
@@ -1300,9 +1295,9 @@ function renderWorkloadMatrixFiltered(membersToRender) {
     }).join('');
 }
 
-// Update metrics based on filtered projects
+
 function updateMetrics(filteredProjects) {
-    // Calculate totals from filtered projects
+   
     let totalTasks = 0;
     let completedTasks = 0;
     let overdueTasks = 0;
@@ -1321,7 +1316,7 @@ function updateMetrics(filteredProjects) {
     
     const completionPercent = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
     
-    // Update metric cards
+
     document.querySelector('.stat-card:nth-child(1) .text-3xl').textContent = filteredProjects.length;
     document.querySelector('.stat-card:nth-child(2) .text-3xl').textContent = completionPercent + '%';
     document.querySelector('.stat-card:nth-child(2) .text-sm').textContent = `${completedTasks} of ${totalTasks} tasks`;
@@ -1329,7 +1324,7 @@ function updateMetrics(filteredProjects) {
     document.querySelector('.stat-card:nth-child(4) .text-3xl').textContent = avgProductivity + '%';
 }
 
-// Initialize
+
 renderProjects();
 renderWorkloadMatrix();
 renderProductivityChart();
