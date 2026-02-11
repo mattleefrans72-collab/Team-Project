@@ -1,3 +1,269 @@
+<?php 
+session_start();
+$userId = $_SESSION["user"]["id"];
+$servername = "localhost:3306";
+$dbname = "TeamProject";
+$username = "phpmyadmin";
+$password = "Password123";
+$conn = mysqli_connect($servername, $username, $password, $dbname);
+if (!$conn){
+    die("Informationnot available: ".mysqli_connect_error());
+}
+$sql = "SELECT role from users WHERE id = $userId";
+$result = mysqli_query($conn, $sql);
+if (mysqli_num_rows($result) > 0){
+    $row = mysqli_fetch_array($result, MYSQLI_ASSOC);
+    $role = $row["role"];
+}
+else{
+    echo "Failed to retrieve information.";
+}
+function notificationExists($conn, $userId, $notificationType, $entityType, $entityId){
+    $sql = "SELECT id FROM notifications 
+    WHERE recipient_user_id = $userId AND notification_type = '$notificationType' AND entity_type = '$entityType'
+    AND entity_id  =$entityId";
+    $result = mysqli_query($conn, $sql);
+    return mysqli_num_rows($result) > 0;
+}
+function insertNotification($conn, $userId, $notificationType, $entityType, $entityID){//maybe some other params also
+    $sql = "INSERT INTO notifications (recipient_user_id, notification_type, entity_type, entity_id,
+    marked_read, created_at) VALUES ($userId, '$notificationType', '$entityType', $entityID, 0, NOW())";
+    mysqli_query($conn, $sql);
+}
+
+if ($role == "employee") {
+    $sql = "SELECT task_id FROM Task_Assignments WHERE user_id = $userId
+    AND assigned_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)";
+    $result = mysqli_query($conn, $sql);
+    if (mysqli_num_rows($result) > 0){
+        while ($row = mysqli_fetch_array($result, MYSQLI_ASSOC)){
+            $taskId = $row["task_id"];
+            $notificationType = "New Task Assigned";
+            if (!notificationExists($conn, $userId, $notificationType, "task", $taskId)){
+                insertNotification($conn, $userId, $notificationType, "task", $taskId);
+            }
+        }
+    }
+    $sql = "SELECT Tasks.id FROM Tasks JOIN Task_Assignments ON Task_Assignments.task_id = Tasks.id
+    WHERE Task_Assignments.user_id = $userId AND Tasks.status != 'done'
+    AND Tasks.due_date IS NOT NULL AND Tasks.due_date < CURDATE()";
+    $result = mysqli_query($conn, $sql);
+    if (mysqli_num_rows($result) > 0){
+        while ($row = mysqli_fetch_array($result, MYSQLI_ASSOC)){
+            $taskId = $row["id"];
+            $notificationType = "Task Overdue";
+            if (!notificationExists($conn, $userId, $notificationType, "task", $taskId)){
+                insertNotification($conn, $userId, $notificationType, "task", $taskId);
+            }
+        }
+    }
+    $sql = "SELECT Tasks.id FROM Tasks JOIN Task_Assignments ON Task_Assignments.task_id = Tasks.id
+    WHERE Task_Assignments.user_id = $userId AND Tasks.status != 'done'
+    AND Tasks.due_date IS NOT NULL AND Tasks.due_date >= CURDATE()
+    AND Tasks.due_date <= DATE_ADD(CURDATE(), INTERVAL 7 DAY)";
+    $result = mysqli_query($conn, $sql);
+    if (mysqli_num_rows($result) > 0){
+        while ($row = mysqli_fetch_array($result, MYSQLI_ASSOC)){
+            $taskId = $row["id"];
+            $notificationType = "Task Deadline Approaching";
+            if (!notificationExists($conn, $userId, $notificationType, "task", $taskId)){
+                insertNotification($conn, $userId, $notificationType, "task", $taskId);
+            }
+        }
+    }
+    
+}
+
+if ($role == "teamleader"){
+    $sql = "SELECT id FROM Projects WHERE team_leader_id = $userId
+    AND status != 'completed' AND end_date IS NOT NULL AND end_date < CURDATE()";
+    $result = mysqli_query($conn, $sql);
+    if (mysqli_num_rows($result) > 0){
+        while ($row = mysqli_fetch_array($result, MYSQLI_ASSOC)){
+            $projectId = $row["id"];
+            $notificationType = "Project Overdue";
+            if (!notificationExists($conn, $userId, $notificationType, "project", $projectId)){
+                insertNotification($conn, $userId, $notificationType, "project", $projectId);
+            }
+        }
+    }
+
+    $sql = "SELECT Tasks.id FROM Tasks JOIN Projects ON Projects.id = Tasks.project_id
+    WHERE Projects.team_leader_id = $userId AND Tasks.status != 'done'
+    AND Tasks.due_date IS NOT NULL AND Tasks.due_date < CURDATE()";
+    $result = mysqli_query($conn, $sql);
+    if (mysqli_num_rows($result) > 0){
+        while ($row = mysqli_fetch_array($result, MYSQLI_ASSOC)){
+            $taskId = $row["id"];
+            $notificationType = "Task Overdue";
+            if (!notificationExists($conn, $userId, $notificationType, "task", $taskId)){
+                insertNotification($conn, $userId, $notificationType, "task", $taskId);
+            }
+        }
+    }
+
+    $sql = "SELECT Tasks.id FROM Tasks JOIN Projects ON Projects.id = Tasks.project_id
+    WHERE Projects.team_leader_id = $userId AND Tasks.status != 'done'
+    AND Tasks.due_date IS NOT NULL AND Tasks.due_date <= DATE_ADD(CURDATE(), INTERVAL 7 DAY)
+    AND Tasks.due_date >= CURDATE()";
+    $result = mysqli_query($conn, $sql);
+    if (mysqli_num_rows($result) > 0){
+        while ($row = mysqli_fetch_array($result, MYSQLI_ASSOC)){
+            $taskId = $row["id"];
+            $notificationType = "Task Deadline Approaching";
+            if (!notificationExists($conn, $userId, $notificationType, "task", $taskId)){
+                insertNotification($conn, $userId, $notificationType, "task", $taskId);
+            }
+        }
+    }
+
+    $sql = "SELECT Tasks.id FROM Tasks JOIN Projects ON Projects.id = Tasks.project_id
+    WHERE Projects.team_leader_id = $userId AND Tasks.status = 'done'
+    AND Tasks.completed_at IS NOT NULL AND Tasks.completed_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)";
+    $result = mysqli_query($conn, $sql);
+    if (mysqli_num_rows($result) > 0){
+        while ($row = mysqli_fetch_array($result, MYSQLI_ASSOC)){
+            $taskId = $row["id"];
+            $notificationType = "Task Completed";
+            if (!notificationExists($conn, $userId, $notificationType, "task", $taskId)){
+                insertNotification($conn, $userId, $notificationType, "task", $taskId);
+            }
+        }
+    }
+}
+
+if ($role == "manager"){
+    $sql = "SELECT id FROM Projects
+    WHERE status != 'completed' AND end_date IS NOT NULL AND end_date < CURDATE()";
+    $result = mysqli_query($conn, $sql);
+    if (mysqli_num_rows($result) > 0){
+        while ($row = mysqli_fetch_array($result, MYSQLI_ASSOC)){
+            $projectId = $row["id"];
+            $notificationType = "Project Overdue";
+            if (!notificationExists($conn, $userId, $notificationType, "project", $projectId)){
+                insertNotification($conn, $userId, $notificationType, "project", $projectId);
+            }
+        }
+    }
+
+    $sql = "SELECT id FROM Tasks
+    WHERE status != 'done' AND due_date IS NOT NULL AND due_date < CURDATE()";
+    $result = mysqli_query($conn, $sql);
+    if (mysqli_num_rows($result) > 0){
+        while ($row = mysqli_fetch_array($result, MYSQLI_ASSOC)){
+            $taskId = $row["id"];
+            $notificationType = "Task Overdue";
+            if (!notificationExists($conn, $userId, $notificationType, "task", $taskId)){
+                insertNotification($conn, $userId, $notificationType, "task", $taskId);
+            }
+        }
+    }
+
+    $sql = "SELECT id FROM Tasks
+    WHERE status != 'done' AND due_date IS NOT NULL AND due_date <= DATE_ADD(CURDATE(), INTERVAL 7 DAY)
+    AND due_date >= CURDATE()";
+    $result = mysqli_query($conn, $sql);
+    if (mysqli_num_rows($result) > 0){
+        while ($row = mysqli_fetch_array($result, MYSQLI_ASSOC)){
+            $taskId = $row["id"];
+            $notificationType = "Task Deadline Approaching";
+            if (!notificationExists($conn, $userId, $notificationType, "task", $taskId)){
+                insertNotification($conn, $userId, $notificationType, "task", $taskId);
+            }
+        }
+    }
+
+    $sql = "SELECT id FROM Tasks
+    WHERE status = 'done' AND completed_at IS NOT NULL
+    AND completed_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)";
+    $result = mysqli_query($conn, $sql);
+    if (mysqli_num_rows($result) > 0){
+        while ($row = mysqli_fetch_array($result, MYSQLI_ASSOC)){
+            $taskId = $row["id"];
+            $notificationType = "Task Completed";
+            if (!notificationExists($conn, $userId, $notificationType, "task", $taskId)){
+                insertNotification($conn, $userId, $notificationType, "task", $taskId);
+            }
+        }
+    }
+}
+
+$sql = "SELECT * FROM notifications WHERE recipient_user_id = $userId
+AND entity_type = 'task'
+ORDER BY marked_read ASC, created_at DESC";
+$result = mysqli_query($conn, $sql);
+
+$notifications = [];
+while ($n = mysqli_fetch_array($result, MYSQLI_ASSOC)){
+    $n_id = $n["id"];
+    $n_type = $n["notification_type"];
+    $taskId = $n["entity_id"];
+    $isRead = $n["marked_read"] == 1;
+
+    $type = "general"; 
+    if ($n_type == "Task Overdue"){$type = "overdue";}
+    if ($n_type == "Task Deadline Approaching"){$type = "deadline-soon";}
+    if ($n_type == "New Task Assigned"){$type = "new-task";}
+
+    $taskTitle = "";
+    $projectName = "";
+    $dueDate = null;
+
+    $sql1 = "SELECT Tasks.title, Tasks.due_date, Projects.project_name FROM Tasks
+    LEFT JOIN Projects ON Projects.id = Tasks.project_id
+    WHERE Tasks.id = $taskId";
+    $result1 = mysqli_query($conn, $sql1);
+    if (mysqli_num_rows($result1) > 0){
+        $row = mysqli_fetch_array($result1, MYSQLI_ASSOC);
+        $taskTitle = $row["title"];
+        $projectName = $row["project_name"];
+        $dueDate = $row["due_date"];
+    }
+
+    $assignedBy = null;
+    if($n_type == "New Task Assigned"){
+        $sql2 = "SELECT Users.name FROM Task_Assignments
+        JOIN Users ON Users.id = Task_Assignments.assigned_by
+        WHERE Task_Assignments.task_id = $taskId
+        AND Task_Assignments.user_id = $userId";
+        $result2 = mysqli_query($conn, $sql2);
+        if(mysqli_num_rows($result2) > 0){
+            $row = mysqli_fetch_array($result2, MYSQLI_ASSOC);
+            $assignedBy = $row["name"];
+        }
+    }
+
+    $message = "";
+    if($n_type == "Task Overdue"){
+        $message = "\"$taskTitle\" was due on $dueDate. Please complete it as soon as possible.";
+    }
+    elseif($n_type == "Task Deadline Approaching"){
+        $message = "\"$taskTitle\" is due on $dueDate.";
+    }
+    elseif($n_type == "New Task Assigned"){
+        $message = "$assignedBy assigned you a new task: \"$taskTitle\".";
+    }
+    elseif($n_type == "Task Completed"){
+        $message = "The task \"$taskTitle\" has been marked as complete.";
+    }
+    else{
+        $message = $n_type. ": ". $taskTitle;
+    }
+    $time = $n["created_at"];
+
+    $notifications[] = [
+        "id" => $n_id,
+        "type" => $type,
+        "title" => $n_type,
+        "message" => $message,
+        "taskTitle" => $taskTitle,
+        "project" => $projectName,
+        "time" => $time,
+        "read" => $isRead,
+        "assignedBy" => $assignedBy
+    ];
+}
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -235,7 +501,9 @@
 <?php requireModule(['nav']) ?>
 <script>
 
-// Sample notification data
+const notifications = <?php echo json_encode($notifications);?>;
+
+/* Sample notification data
 const notifications = [
     {
         id: 1,
@@ -309,7 +577,7 @@ const notifications = [
         time: '3 days ago',
         read: true
     }
-];
+];*/
 
 let currentFilter = 'all';
 
@@ -390,40 +658,53 @@ function updateUnreadCount() {
 function attachEventListeners() {
     // Mark as read buttons
     document.querySelectorAll('.mark-read-btn').forEach(btn => {
-        btn.addEventListener('click', (e) => {
+        btn.addEventListener('click', async (e) => {
             e.stopPropagation();
             const notificationItem = e.target.closest('.notification-item');
-            const id = parseInt(notificationItem.dataset.id);
-            const notification = notifications.find(n => n.id === id);
-            if (notification) {
-                notification.read = true;
-                renderNotifications();
+            const id = parseInt(notificationItem.dataset.id, 10);
+            const formData = new FormData();
+            formData.append("notification_id", id);
+            formData.append("action", "mark_read");
+            const result = await fetch("notificationhandler.php", {
+            method: "POST", 
+            body: formData
+            });
+            if (result.ok) {
+                const notification = notifications.find(n => n.id === id);
+                if (notification) {
+                    notification.read = true;
+                    renderNotifications();
+                }
+            }
+            else{
+                alert("Failed to mark as read");
             }
         });
     });
+
     
   
     document.querySelectorAll('.delete-btn').forEach(btn => {
-        btn.addEventListener('click', (e) => {
+        btn.addEventListener('click', async (e) => {
             e.stopPropagation();
             const notificationItem = e.target.closest('.notification-item');
-            const id = parseInt(notificationItem.dataset.id);
-            const index = notifications.findIndex(n => n.id === id);
-            if (index > -1) {
-                notifications.splice(index, 1);
-                renderNotifications();
+            const id = parseInt(notificationItem.dataset.id, 10);
+            const formData = new FormData();
+            formData.append("notification_id", id);
+            formData.append("action", "delete");
+            const result = await fetch("notificationhandler.php", {
+                method: "POST", 
+                body: formData
+            });
+            if (result.ok) {
+                const index = notifications.findIndex(n => n.id === id);
+                if (index > -1) {
+                    notifications.splice(index, 1);
+                    renderNotifications();
+                }
             }
-        });
-    });
-    
-  
-    document.querySelectorAll('.notification-item').forEach(item => {
-        item.addEventListener('click', () => {
-            const id = parseInt(item.dataset.id);
-            const notification = notifications.find(n => n.id === id);
-            if (notification && !notification.read) {
-                notification.read = true;
-                renderNotifications();
+            else{
+                alert("Failed to delete notification");
             }
         });
     });
