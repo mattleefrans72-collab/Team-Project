@@ -360,7 +360,7 @@
   </div>
 </div>
 
-<!-- Create Task Modal -->
+
 <div class="modal fade" id="createTaskModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-centered">
     <div class="modal-content">
@@ -431,7 +431,7 @@
   </div>
 </div>
 
-<!-- Edit Task Modal -->
+
 <div class="modal fade" id="editTaskModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-centered">
     <div class="modal-content">
@@ -505,7 +505,7 @@
 <?php requireModule(['nav']) ?>
 
 <script>
-  // Prototype data (DB comes later). Layout and interactions are real.
+ 
   const teamMembers = [
     { name: 'John Smith', tasks: 5, maxTasks: 8 },
     { name: 'Emma Davis', tasks: 7, maxTasks: 8 },
@@ -580,7 +580,7 @@
     fillSelect(document.getElementById('filterProject'), projects, 'All Projects');
     fillSelect(document.getElementById('filterAssignee'), assignees, 'All Assignees');
 
-    // Modal selects
+
     fillSelect(document.getElementById('newAssignee'), assignees, 'Select Team Member');
     fillSelect(document.getElementById('newProject'), projects, 'Select Project');
 
@@ -720,7 +720,7 @@
     renderTasks();
   }
 
-  // Interactions
+
   function filterByAssignee(name){
     state.assignee = name;
     document.getElementById('filterAssignee').value = name;
@@ -783,7 +783,7 @@
     new bootstrap.Modal(document.getElementById('editTaskModal')).show();
   }
 
-  // Wire up UI events
+
   document.getElementById('filterProject').addEventListener('change', (e) => {
     state.project = e.target.value;
     renderTasks();
@@ -818,7 +818,7 @@
   });
 
   document.getElementById('btnBalance').addEventListener('click', () => {
-    // Prototype: just highlights overloaded people by filtering to their tasks.
+   
     const overloaded = teamMembers
       .map(m => ({...m, pct: (m.tasks/m.maxTasks)}))
       .sort((a,b) => b.pct - a.pct)[0];
@@ -875,7 +875,7 @@
     refresh();
   });
 
-  // Chart (kept from prototype)
+
   const ctx = document.getElementById('projectProgressChart').getContext('2d');
   new Chart(ctx, {
     type: 'bar',
@@ -894,7 +894,7 @@
     }
   });
 
-  // First paint
+ 
   refresh();
 </script>
 
