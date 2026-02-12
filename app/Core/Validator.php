@@ -24,7 +24,7 @@ class Validator {
     if (preg_match('/[A-Z]/', $password)) $strength++;          // Uppercase
     if (preg_match('/[0-9]/', $password)) $strength++;          // Number
     if (preg_match('/[^A-Za-z0-9]/', $password)) $strength++;   // Special char
-    return $strength >= 4;
+    return $strength >= 5;
  }
 }
 ?>
