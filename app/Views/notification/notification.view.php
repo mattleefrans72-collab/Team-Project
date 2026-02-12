@@ -1,15 +1,36 @@
+<?php //echo "VIEW FILE HIT: notification.view.php<br>"; 
+?>
 <?php 
-session_start();
 $userId = $_SESSION["user"]["id"];
 $servername = "localhost:3306";
 $dbname = "TeamProject";
 $username = "phpmyadmin";
 $password = "Password123";
 $conn = mysqli_connect($servername, $username, $password, $dbname);
+
+/*echo "MySQL host info: " . mysqli_get_host_info($conn) . "<br>";
+$r = mysqli_query($conn, "SELECT @@hostname AS host, @@port AS port, DATABASE() AS db");
+$info = mysqli_fetch_assoc($r);
+echo "DB host={$info['host']} port={$info['port']} db={$info['db']}<br>";
+
+$r = mysqli_query($conn, "SELECT id, due_date, status FROM tasks WHERE id = 5");
+echo "task5 rows=" . mysqli_num_rows($r) . "<br>";
+if ($row = mysqli_fetch_assoc($r)) {
+  echo "task5 due_date={$row['due_date']} status={$row['status']}<br>";
+}
+
+$q = "SELECT id, due_date, status FROM tasks
+      WHERE status != 'done' AND due_date IS NOT NULL AND due_date < CURDATE()";
+$r = mysqli_query($conn, $q);
+echo "manager overdue rows=" . mysqli_num_rows($r) . "<br>";
+while ($row = mysqli_fetch_assoc($r)) {
+  echo "overdue id={$row['id']} due={$row['due_date']} status={$row['status']}<br>";
+}
+*/
 if (!$conn){
     die("Informationnot available: ".mysqli_connect_error());
 }
-$sql = "SELECT role from users WHERE id = $userId";
+$sql = "SELECT role from Users WHERE id = $userId";
 $result = mysqli_query($conn, $sql);
 if (mysqli_num_rows($result) > 0){
     $row = mysqli_fetch_array($result, MYSQLI_ASSOC);
@@ -18,21 +39,24 @@ if (mysqli_num_rows($result) > 0){
 else{
     echo "Failed to retrieve information.";
 }
+
 function notificationExists($conn, $userId, $notificationType, $entityType, $entityId){
-    $sql = "SELECT id FROM notifications 
+    $sql = "SELECT notification_id FROM notifications 
     WHERE recipient_user_id = $userId AND notification_type = '$notificationType' AND entity_type = '$entityType'
     AND entity_id  =$entityId";
     $result = mysqli_query($conn, $sql);
+    if ($result === false) { die(mysqli_error($conn)); }
     return mysqli_num_rows($result) > 0;
 }
 function insertNotification($conn, $userId, $notificationType, $entityType, $entityID){//maybe some other params also
     $sql = "INSERT INTO notifications (recipient_user_id, notification_type, entity_type, entity_id,
     marked_read, created_at) VALUES ($userId, '$notificationType', '$entityType', $entityID, 0, NOW())";
-    mysqli_query($conn, $sql);
+    $result = mysqli_query($conn, $sql);
+    if ($result === false) { die(mysqli_error($conn)); }
 }
 
 if ($role == "employee") {
-    $sql = "SELECT task_id FROM Task_Assignments WHERE user_id = $userId
+    $sql = "SELECT task_id FROM task_assignments WHERE user_id = $userId
     AND assigned_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)";
     $result = mysqli_query($conn, $sql);
     if (mysqli_num_rows($result) > 0){
@@ -44,9 +68,9 @@ if ($role == "employee") {
             }
         }
     }
-    $sql = "SELECT Tasks.id FROM Tasks JOIN Task_Assignments ON Task_Assignments.task_id = Tasks.id
-    WHERE Task_Assignments.user_id = $userId AND Tasks.status != 'done'
-    AND Tasks.due_date IS NOT NULL AND Tasks.due_date < CURDATE()";
+    $sql = "SELECT tasks.id FROM tasks JOIN task_assignments ON task_assignments.task_id = tasks.id
+    WHERE task_assignments.user_id = $userId AND tasks.status != 'done'
+    AND tasks.due_date IS NOT NULL AND tasks.due_date < CURDATE()";
     $result = mysqli_query($conn, $sql);
     if (mysqli_num_rows($result) > 0){
         while ($row = mysqli_fetch_array($result, MYSQLI_ASSOC)){
@@ -57,10 +81,10 @@ if ($role == "employee") {
             }
         }
     }
-    $sql = "SELECT Tasks.id FROM Tasks JOIN Task_Assignments ON Task_Assignments.task_id = Tasks.id
-    WHERE Task_Assignments.user_id = $userId AND Tasks.status != 'done'
-    AND Tasks.due_date IS NOT NULL AND Tasks.due_date >= CURDATE()
-    AND Tasks.due_date <= DATE_ADD(CURDATE(), INTERVAL 7 DAY)";
+    $sql = "SELECT tasks.id FROM tasks JOIN task_assignments ON task_assignments.task_id = tasks.id
+    WHERE task_assignments.user_id = $userId AND tasks.status != 'done'
+    AND tasks.due_date IS NOT NULL AND tasks.due_date >= CURDATE()
+    AND tasks.due_date <= DATE_ADD(CURDATE(), INTERVAL 7 DAY)";
     $result = mysqli_query($conn, $sql);
     if (mysqli_num_rows($result) > 0){
         while ($row = mysqli_fetch_array($result, MYSQLI_ASSOC)){
@@ -75,7 +99,7 @@ if ($role == "employee") {
 }
 
 if ($role == "teamleader"){
-    $sql = "SELECT id FROM Projects WHERE team_leader_id = $userId
+    /*$sql = "SELECT id FROM Projects WHERE team_leader_id = $userId
     AND status != 'completed' AND end_date IS NOT NULL AND end_date < CURDATE()";
     $result = mysqli_query($conn, $sql);
     if (mysqli_num_rows($result) > 0){
@@ -86,11 +110,11 @@ if ($role == "teamleader"){
                 insertNotification($conn, $userId, $notificationType, "project", $projectId);
             }
         }
-    }
+    }*/
 
-    $sql = "SELECT Tasks.id FROM Tasks JOIN Projects ON Projects.id = Tasks.project_id
-    WHERE Projects.team_leader_id = $userId AND Tasks.status != 'done'
-    AND Tasks.due_date IS NOT NULL AND Tasks.due_date < CURDATE()";
+    $sql = "SELECT DISTINCT tasks.id FROM tasks JOIN projects ON projects.id = tasks.project_id
+    JOIN teams ON teams.project_id = projects.id WHERE teams.team_leader_id = $userId
+    AND tasks.status != 'done' AND tasks.due_date IS NOT NULL AND tasks.due_date < CURDATE()";
     $result = mysqli_query($conn, $sql);
     if (mysqli_num_rows($result) > 0){
         while ($row = mysqli_fetch_array($result, MYSQLI_ASSOC)){
@@ -101,11 +125,10 @@ if ($role == "teamleader"){
             }
         }
     }
-
-    $sql = "SELECT Tasks.id FROM Tasks JOIN Projects ON Projects.id = Tasks.project_id
-    WHERE Projects.team_leader_id = $userId AND Tasks.status != 'done'
-    AND Tasks.due_date IS NOT NULL AND Tasks.due_date <= DATE_ADD(CURDATE(), INTERVAL 7 DAY)
-    AND Tasks.due_date >= CURDATE()";
+    $sql = "SELECT DISTINCT tasks.id FROM tasks JOIN projects ON projects.id = tasks.project_id
+    JOIN teams ON teams.project_id = projects.id WHERE teams.team_leader_id = $userId
+    AND tasks.status != 'done' AND tasks.due_date IS NOT NULL AND tasks.due_date >= CURDATE()
+    AND tasks.due_date <= DATE_ADD(CURDATE(), INTERVAL 7 DAY)";
     $result = mysqli_query($conn, $sql);
     if (mysqli_num_rows($result) > 0){
         while ($row = mysqli_fetch_array($result, MYSQLI_ASSOC)){
@@ -116,10 +139,9 @@ if ($role == "teamleader"){
             }
         }
     }
-
-    $sql = "SELECT Tasks.id FROM Tasks JOIN Projects ON Projects.id = Tasks.project_id
-    WHERE Projects.team_leader_id = $userId AND Tasks.status = 'done'
-    AND Tasks.completed_at IS NOT NULL AND Tasks.completed_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)";
+    $sql = "SELECT DISTINCT tasks.id FROM tasks JOIN projects ON projects.id = tasks.project_id
+    JOIN teams ON teams.project_id = projects.id WHERE teams.team_leader_id = $userId AND tasks.status = 'done'
+    AND tasks.completed_at IS NOT NULL AND tasks.completed_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)";
     $result = mysqli_query($conn, $sql);
     if (mysqli_num_rows($result) > 0){
         while ($row = mysqli_fetch_array($result, MYSQLI_ASSOC)){
@@ -133,7 +155,7 @@ if ($role == "teamleader"){
 }
 
 if ($role == "manager"){
-    $sql = "SELECT id FROM Projects
+    /*$sql = "SELECT id FROM Projects
     WHERE status != 'completed' AND end_date IS NOT NULL AND end_date < CURDATE()";
     $result = mysqli_query($conn, $sql);
     if (mysqli_num_rows($result) > 0){
@@ -144,9 +166,9 @@ if ($role == "manager"){
                 insertNotification($conn, $userId, $notificationType, "project", $projectId);
             }
         }
-    }
+    }*/
 
-    $sql = "SELECT id FROM Tasks
+    $sql = "SELECT id FROM tasks
     WHERE status != 'done' AND due_date IS NOT NULL AND due_date < CURDATE()";
     $result = mysqli_query($conn, $sql);
     if (mysqli_num_rows($result) > 0){
@@ -159,7 +181,7 @@ if ($role == "manager"){
         }
     }
 
-    $sql = "SELECT id FROM Tasks
+    $sql = "SELECT id FROM tasks
     WHERE status != 'done' AND due_date IS NOT NULL AND due_date <= DATE_ADD(CURDATE(), INTERVAL 7 DAY)
     AND due_date >= CURDATE()";
     $result = mysqli_query($conn, $sql);
@@ -173,7 +195,7 @@ if ($role == "manager"){
         }
     }
 
-    $sql = "SELECT id FROM Tasks
+    $sql = "SELECT id FROM tasks
     WHERE status = 'done' AND completed_at IS NOT NULL
     AND completed_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)";
     $result = mysqli_query($conn, $sql);
@@ -195,7 +217,7 @@ $result = mysqli_query($conn, $sql);
 
 $notifications = [];
 while ($n = mysqli_fetch_array($result, MYSQLI_ASSOC)){
-    $n_id = $n["id"];
+    $n_id = $n["notification_id"];
     $n_type = $n["notification_type"];
     $taskId = $n["entity_id"];
     $isRead = $n["marked_read"] == 1;
@@ -209,9 +231,9 @@ while ($n = mysqli_fetch_array($result, MYSQLI_ASSOC)){
     $projectName = "";
     $dueDate = null;
 
-    $sql1 = "SELECT Tasks.title, Tasks.due_date, Projects.project_name FROM Tasks
-    LEFT JOIN Projects ON Projects.id = Tasks.project_id
-    WHERE Tasks.id = $taskId";
+    $sql1 = "SELECT tasks.title, tasks.due_date, projects.project_name FROM tasks
+    LEFT JOIN projects ON projects.id = tasks.project_id
+    WHERE tasks.id = $taskId";
     $result1 = mysqli_query($conn, $sql1);
     if (mysqli_num_rows($result1) > 0){
         $row = mysqli_fetch_array($result1, MYSQLI_ASSOC);
@@ -222,14 +244,14 @@ while ($n = mysqli_fetch_array($result, MYSQLI_ASSOC)){
 
     $assignedBy = null;
     if($n_type == "New Task Assigned"){
-        $sql2 = "SELECT Users.name FROM Task_Assignments
-        JOIN Users ON Users.id = Task_Assignments.assigned_by
-        WHERE Task_Assignments.task_id = $taskId
-        AND Task_Assignments.user_id = $userId";
+        $sql2 = "SELECT Users.username FROM task_assignments
+        JOIN Users ON Users.id = task_assignments.assigned_by
+        WHERE task_assignments.task_id = $taskId
+        AND task_assignments.user_id = $userId";
         $result2 = mysqli_query($conn, $sql2);
         if(mysqli_num_rows($result2) > 0){
             $row = mysqli_fetch_array($result2, MYSQLI_ASSOC);
-            $assignedBy = $row["name"];
+            $assignedBy = $row["username"];
         }
     }
 
@@ -457,12 +479,8 @@ while ($n = mysqli_fetch_array($result, MYSQLI_ASSOC)){
                     <div>
                         <h1 class="mb-0">
                             Notifications
-                            <span class="notification-badge" id="unreadCount">5</span>
                         </h1>
                     </div>
-                    <button class="btn btn-outline-primary" id="markAllRead">
-                        <i class="fas fa-check-double me-2"></i>Mark All as Read
-                    </button>
                 </div>
                 
                 <div class="filter-tabs">
@@ -639,38 +657,37 @@ function renderNotifications() {
         emptyState.style.display = 'none';
         container.innerHTML = filteredNotifications.map(createNotificationHTML).join('');
     }
-    
-    updateUnreadCount();
+
     attachEventListeners();
 }
 
-function updateUnreadCount() {
-    const unreadCount = notifications.filter(n => !n.read).length;
-    document.getElementById('unreadCount').textContent = unreadCount;
-    
-    if (unreadCount === 0) {
-        document.getElementById('unreadCount').style.display = 'none';
-    } else {
-        document.getElementById('unreadCount').style.display = 'inline-block';
-    }
-}
-
 function attachEventListeners() {
+    console.log("attachEventListeners called", document.querySelectorAll(".delete-btn").length);
     // Mark as read buttons
     document.querySelectorAll('.mark-read-btn').forEach(btn => {
         btn.addEventListener('click', async (e) => {
+            console.log("MARK READ CLICKED", e.target);
             e.stopPropagation();
-            const notificationItem = e.target.closest('.notification-item');
-            const id = parseInt(notificationItem.dataset.id, 10);
+            const notificationItem = e.currentTarget.closest('.notification-item');
+            const id = String(notificationItem.dataset.id);
             const formData = new FormData();
             formData.append("notification_id", id);
             formData.append("action", "mark_read");
-            const result = await fetch("notificationhandler.php", {
+            const result = await fetch("/TeamProjectManage/public/index.php/notification/handler", {
             method: "POST", 
             body: formData
             });
+
+            console.log("FETCH DONE", result.status);
+            const text = await result.text();
+            console.log("RESPONSE BODY", text);
+            if (!result.ok) {
+            alert(`Failed: ${result.status}\n${text}`);
+            return;
+            }
+
             if (result.ok) {
-                const notification = notifications.find(n => n.id === id);
+                const notification = notifications.find(n => String(n.id) === id);
                 if (notification) {
                     notification.read = true;
                     renderNotifications();
@@ -686,18 +703,28 @@ function attachEventListeners() {
   
     document.querySelectorAll('.delete-btn').forEach(btn => {
         btn.addEventListener('click', async (e) => {
+            console.log("DELETE CLICKED", e.target);
             e.stopPropagation();
-            const notificationItem = e.target.closest('.notification-item');
-            const id = parseInt(notificationItem.dataset.id, 10);
+            const notificationItem = e.currentTarget.closest('.notification-item');
+            const id = String(notificationItem.dataset.id);
             const formData = new FormData();
             formData.append("notification_id", id);
             formData.append("action", "delete");
-            const result = await fetch("notificationhandler.php", {
+            const result = await fetch("/TeamProjectManage/public/index.php/notification/handler", {
                 method: "POST", 
                 body: formData
             });
+
+            console.log("FETCH DONE", result.status);
+            const text = await result.text();
+            console.log("RESPONSE BODY", text);
+            if (!result.ok) {
+            alert(`Failed: ${result.status}\n${text}`);
+            return;
+            }
+            
             if (result.ok) {
-                const index = notifications.findIndex(n => n.id === id);
+                const index = notifications.findIndex(n => String(n.id) === id);
                 if (index > -1) {
                     notifications.splice(index, 1);
                     renderNotifications();
@@ -719,13 +746,6 @@ document.querySelectorAll('.filter-tab').forEach(tab => {
         renderNotifications();
     });
 });
-
-
-document.getElementById('markAllRead').addEventListener('click', () => {
-    notifications.forEach(n => n.read = true);
-    renderNotifications();
-});
-
 
 renderNotifications();
 </script>

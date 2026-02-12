@@ -1,5 +1,4 @@
 <?php
-session_start();
 if (!isset($_SESSION["user"]["id"])){
     http_response_code(401);
     exit;
@@ -20,12 +19,15 @@ $notificationId = isset($_POST["notification_id"]) ? $_POST["notification_id"] :
 
 if ($action == "mark_read"){
     $sql = "UPDATE notifications SET marked_read = 1
-    WHERE id = $notificationId AND recipient_user_id = $userId";
+    WHERE notification_id = $notificationId AND recipient_user_id = $userId";
     mysqli_query($conn, $sql);
 }
-if ($action == "delete"){
+else if ($action == "delete"){
     $sql = "DELETE FROM notifications
-    WHERE id = $notificationId AND recipient_user_id = $userId";
+    WHERE notificaiton_id = $notificationId AND recipient_user_id = $userId";
     mysqli_query($conn, $sql);
+}
+else{
+    http_response_code(400);
 }
 ?>
