@@ -1,61 +1,152 @@
 document.addEventListener('DOMContentLoaded', function () {
-    console.log('Project teams module initialized');
 
-    // Storage key for teams (client-side until server DB available)
-    const teamsKey = 'teams.v1';
-    const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('teamboard-manager') : null;
+    // API base for teams
+    const API_BASE = '/TeamProjectManage/public/index.php/api/teams';
 
     // Popup elements
     const teamPopup = document.getElementById('addTeamPopup');
     const teamForm = document.getElementById('add-team-form');
     const cancelTeamBtn = document.getElementById('cancelAddTeam');
     const addTeamBtn = document.getElementById('addTeamButton');
+    let teamFormMessageTimer = null;
 
-    // Helpers
-    function generateId() { 
-        return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8); 
+
+    function showTeamFormMessage(message) {
+        if (!teamForm) return;
+        let messageEl = teamForm.querySelector('.team-form-message');
+        if (!messageEl) {
+            messageEl = document.createElement('div');
+            messageEl.className = 'team-form-message';
+            messageEl.style.marginBottom = '10px';
+            messageEl.style.color = '#b00020';
+            messageEl.style.fontWeight = '600';
+            messageEl.style.fontSize = '0.95rem';
+            teamForm.prepend(messageEl);
+        }
+        messageEl.textContent = message || '';
+        if (teamFormMessageTimer) {
+            clearTimeout(teamFormMessageTimer);
+        }
+        teamFormMessageTimer = setTimeout(function () {
+            if (messageEl) messageEl.textContent = '';
+        }, 2000);
+    }
+
+    // normalize members into array of objects: { id, name, role }
+    function normalizeMembers(raw) {
+        if (!raw) return [];
+        // already an array of objects
+        if (Array.isArray(raw)) {
+            return raw.map(m => {
+                if (m && typeof m === 'object') return { id: m.id || m.user_id || m.userId || m.ID || null, name: m.name || m.full_name || m.username || '', role: m.role || '' };
+                // primitive values (ids or names)
+                return { id: typeof m === 'number' ? m : (m ? m.toString() : null), name: typeof m === 'string' ? m : '' , role: '' };
+            }).filter(Boolean);
+        }
+        // json string
+        if (typeof raw === 'string') {
+            try {
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed)) return normalizeMembers(parsed);
+            } catch (e) { }
+            // comma separated ids/names
+            return raw.split(',').map(s => ({ id: s.trim(), name: s.trim(), role: '' })).filter(Boolean);
+        }
+        return [];
     }
 
     function getCurrentProjectContext() {
         const urlParams = new URLSearchParams(window.location.search);
-        const projectId = urlParams.get('projectId'); // from projects.js
+        const projectId = urlParams.get('projectId'); // from projects.js or link
         if (projectId) return { projectId, source: 'url' };
-        const sessionProject = sessionStorage.getItem('currentProject');
-        if (sessionProject) return { ...JSON.parse(sessionProject), source: 'session' };
+        if (window.__CURRENT_PROJECT && window.__CURRENT_PROJECT.projectId) return { projectId: window.__CURRENT_PROJECT.projectId, projectName: window.__CURRENT_PROJECT.projectName, source: 'server' };
         return { projectId: null, projectName: null, source: 'default' };
     }
 
     // Empty message handling
     function EmptyMsgDisplayTeams() {
-        const raw = localStorage.getItem(teamsKey);
         const emptyMsg = document.getElementById('EmptyMsg-Teams');
-        if (!raw || raw == '[]') {
+        if (!teams || teams.length === 0) {
             if (emptyMsg) emptyMsg.style.display = '';
         } else {
             if (emptyMsg) emptyMsg.style.display = 'none';
         }
     }
 
-    // *** Will be changed to use server-side storage in future ***
-    // Load/save
-    function loadTeams() {
+    // API/database helpers
+    async function fetchTeamsFromDatabase(projectId) {
+        if (!projectId) {
+            console.log('Project teams unable to fetch: no project context');
+            return [];
+        }
         try {
-            const raw = localStorage.getItem(teamsKey);
-            if (!raw || raw == '[]') return [];
-            return JSON.parse(raw);
-        } catch (e) { console.warn('Failed to load teams', e); return []; }
+            const res = await fetch(`${API_BASE}?projectId=${encodeURIComponent(projectId)}`);
+            console.log('Fetched teams for project', projectId, res);
+            const contentType = res.headers.get('content-type') || '';
+            const bodyText = await res.text();
+            if (!res.ok) {
+                // Debug info for non-ok response
+                console.warn('Failed to fetch teams: response not ok', {
+                    status: res.status,
+                    url: res.url,
+                    preview: bodyText.slice(0, 200)
+                });
+                return [];
+            }
+            if (!contentType.includes('application/json')) {
+                // Debug info for non-JSON response
+                console.warn('Teams API returned non-JSON response', {
+                    status: res.status,
+                    url: res.url,
+                    contentType,
+                    preview: bodyText.slice(0, 200)
+                });
+                return [];
+            }
+            let data;
+            try {
+                console.log('Parsing teams JSON response', { url: res.url, contentType, preview: bodyText.slice(0, 200) });
+                data = JSON.parse(bodyText);
+            } catch (e) {
+                console.warn('Failed to parse teams JSON', {
+                    error: e,
+                    preview: bodyText.slice(0, 200)
+                });
+                return [];
+            }
+            if (!Array.isArray(data)) {
+                console.warn('Fetched teams data is not an array', data);
+                return [];
+            }
+            return data;
+        } catch (e) {
+            console.warn('Failed to fetch teams', e);
+            return [];
+        }
     }
 
-    // *** Will be changed to use server-side storage in future ***
-    function saveTeams(arr) {
-        const raw = JSON.stringify(arr, null, 2);
-        localStorage.setItem(teamsKey, raw);
-        try { if (bc) bc.postMessage({ type: 'teams-updated', payload: raw }); } catch (e) { }
-        EmptyMsgDisplayTeams();
+    async function createTeamInDatabase(payload) {
+        const res = await fetch(API_BASE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        const text = await res.text();
+        if (!res.ok) return { error: 'Failed to save team.' };
+        try { return JSON.parse(text); } catch (e) { return { error: 'Invalid server response.' }; }
+    }
+
+    async function updateTeamInDatabase(payload) {
+        const res = await fetch(`${API_BASE}/update`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        const text = await res.text();
+        if (!res.ok) return { error: 'Failed to save team.' };
+        try { return JSON.parse(text); } catch (e) { return { error: 'Invalid server response.' }; }
+    }
+
+    async function deleteTeamInDatabase(id) {
+        const res = await fetch(`${API_BASE}/delete`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+        return res.ok ? await res.json() : null;
     }
 
     // Initialize
-    let teams = loadTeams();
+    let teams = [];
+    const CURRENT_USER = window.__USER || null;
 
     // Create team card
     function createTeamElement(team) {
@@ -70,6 +161,10 @@ document.addEventListener('DOMContentLoaded', function () {
         title.textContent = team.teamName;
         
         header.appendChild(title);
+        if (team._isCurrentUserLeader) {
+            const badge = document.createElement('span'); badge.className = 'leader-badge'; badge.textContent = ' - Team Leader';
+            title.appendChild(badge);
+        }
 
         const details = document.createElement('div'); 
         details.className = 'team-details';
@@ -77,9 +172,21 @@ document.addEventListener('DOMContentLoaded', function () {
         const meta = document.createElement('div'); 
         meta.className = 'team-meta';
 
+        const membersArr = Array.isArray(team.membersList) ? team.membersList : normalizeMembers(team.members);
+
+        let leaderNames = '—';
+        if (Array.isArray(team.teamLeaders) && team.teamLeaders.length > 0) {
+             // take the first one since single leader
+             const l = team.teamLeaders[0];
+             leaderNames = l.name || l.full_name || l.username || l;
+        } else if (team.teamLeader) {
+            leaderNames = team.teamLeader;
+        }
+        const taskCount = team.taskCount;
         meta.innerHTML = `
-        <div><strong>Leader:</strong> ${team.teamLeader || '—'}</div>
-        <div><strong>Members:</strong> ${ (team.members || []).length || '0' }</div>`;
+        <div><strong>Leader:</strong> ${leaderNames}</div>
+        <div><strong>Members:</strong> ${ team.memberCount || membersArr.length || '0' }</div>
+        <div><strong>Number of Tasks:</strong> ${taskCount}</div>`;
 
         const actions = document.createElement('div'); 
         actions.className = 'team-actions';
@@ -90,16 +197,10 @@ document.addEventListener('DOMContentLoaded', function () {
         viewBtn.className = 'view-team-button'; 
         viewBtn.textContent = 'Open Team';
         viewBtn.addEventListener('click', function () {
-            // set session context and navigate to teamboard
             const context = getCurrentProjectContext();
-            const payload = {
-                teamId: team.id, teamName: team.teamName || '', 
-                projectId: team.projectId || context.projectId || null, 
-                projectName: context.projectName || null 
-            };
-            try { sessionStorage.setItem('currentTeam', JSON.stringify(payload)); } catch (e) { }
-            // navigate to team board (server route expected to resolve)
-            window.open(`teamboard?teamId=${team.id}`, '_self');
+            const projectId = team.projectId || context.projectId || null;
+            // navigate to team board using query string; server should validate and set session if desired
+            window.open(`teamboard?teamId=${encodeURIComponent(team.id)}&projectId=${encodeURIComponent(projectId)}`, '_self');
         });
 
         const editBtn = document.createElement('button'); 
@@ -129,8 +230,28 @@ document.addEventListener('DOMContentLoaded', function () {
         teamsArea.querySelectorAll('.team-card').forEach(card => card.remove());
 
         const context = getCurrentProjectContext();
-        const currentProjectId = context && context.projectId ? context.projectId : null;
-        const list = (teams || []).filter(t => currentProjectId ? (t.projectId && t.projectId === currentProjectId) : true);
+        const currentProjectId = context && context.projectId ? String(context.projectId) : null;
+        let list = (teams || []).filter(t => currentProjectId ? (t.projectId && String(t.projectId) === currentProjectId) : true);
+        // Cache members array and count on each team
+        list = list.map(t => {
+            const membersList = normalizeMembers(t.members);
+            return Object.assign({}, t, { membersList, memberCount: membersList.length });
+        });
+        // Role-based visibility: employees only see teams they are a member of
+        if (CURRENT_USER && CURRENT_USER.permission === 'employee') {
+            list = list.filter(t => {
+                const members = normalizeMembers(t.members);
+                return members.some(m => String(m.id) === String(CURRENT_USER.id));
+            });
+        }
+        // Mark teams where current user is a team leader
+        if (CURRENT_USER) {
+            list = list.map(t => {
+                const members = normalizeMembers(t.members);
+                const isLeader = Array.isArray(t.teamLeaders) ? t.teamLeaders.some(l => String(l.id) === String(CURRENT_USER.id)) : members.some(m => m.role === 'teamleader' && String(m.id) === String(CURRENT_USER.id));
+                return Object.assign({}, t, { _isCurrentUserLeader: !!isLeader });
+            });
+        }
         if (!list || list.length === 0) { EmptyMsgDisplayTeams(); return; }
         list.forEach(t => teamsArea.appendChild(createTeamElement(t)));
         EmptyMsgDisplayTeams();
@@ -166,20 +287,43 @@ document.addEventListener('DOMContentLoaded', function () {
         teamForm.setAttribute('data-editing', teamId);
         teamForm.teamName.value = team.teamName || '';
 
-        const membersInput = teamForm.querySelector('[name="members"]');
-        if (membersInput) membersInput.value = (team.members || []).join(', ');
+        const membersSelect = teamForm.querySelector('[name="members[]"]');
+        const members = normalizeMembers(team.members);
+        if (membersSelect) {
+            // clear existing selection
+            Array.from(membersSelect.options).forEach(opt => opt.selected = false);
+            members.forEach(m => {
+                const id = (m.id !== null && m.id !== undefined) ? String(m.id) : null;
+                if (!id) return;
+                const opt = membersSelect.querySelector(`option[value="${id}"]`);
+                if (opt) opt.selected = true;
+            });
+        }
 
-        const leaderInput = teamForm.querySelector('[name="teamLeader"]');
-        if (leaderInput) leaderInput.value = team.teamLeader || '';
+        const leaderSelect = teamForm.querySelector('[name="teamLeader"]');
+        if (leaderSelect) {
+            if (Array.isArray(team.teamLeaders) && team.teamLeaders.length) {
+                leaderSelect.value = String(team.teamLeaders[0].id || team.teamLeaders[0].user_id || team.teamLeaders[0].ID || '');
+            } else if (team.teamLeader && isNaN(team.teamLeader)) {
+                // fallback: try to match by name
+                const found = Array.from(leaderSelect.options).find(o => o.textContent.trim() === String(team.teamLeader).trim());
+                if (found) leaderSelect.value = found.value;
+            } else {
+                leaderSelect.value = team.teamLeader ? String(team.teamLeader) : '';
+            }
+        }
         
         const titleEl = document.getElementById('addTeamTitle'); if (titleEl) titleEl.textContent = 'Edit team';
         // add delete button
         const actions = teamPopup.querySelector('.popup-actions');
         if (actions && !teamPopup.querySelector('#deleteTeamButton')) {
             const del = document.createElement('button'); del.type = 'button'; del.id = 'deleteTeamButton'; del.className = 'delete-team-button'; del.textContent = 'Delete';
-            del.addEventListener('click', function () {
+            del.addEventListener('click', async function () {
                 if (!confirm('Delete this team? This cannot be undone.')) return;
-                const idx = teams.findIndex(t => t.id === teamId); if (idx >= 0) { teams.splice(idx, 1); saveTeams(teams); renderTeams(); }
+                await deleteTeamInDatabase(teamId);
+                const context = getCurrentProjectContext();
+                teams = await fetchTeamsFromDatabase(context.projectId);
+                renderTeams();
                 closeTeamPopup();
             });
             const cancel = actions.querySelector('#cancelAddTeam'); 
@@ -189,46 +333,61 @@ document.addEventListener('DOMContentLoaded', function () {
         openTeamPopup();
     }
 
-    // Form submit
+    // Form submit (create or update in database)
     if (teamForm) {
-        teamForm.addEventListener('submit', function (e) {
+        teamForm.addEventListener('submit', async function (e) {
             e.preventDefault();
             const formData = new FormData(teamForm);
             const editingId = teamForm.getAttribute('data-editing');
             const context = getCurrentProjectContext();
             const projectId = context.projectId || null;
-            const teamData = {
+            // collect members and leader ID
+            const membersSelect = teamForm.querySelector('[name="members[]"]');
+            const leaderSelect = teamForm.querySelector('[name="teamLeader"]');
+            const membersArr = [];
+            if (membersSelect) {
+                Array.from(membersSelect.selectedOptions).forEach(o => {
+                    const v = o.value; if (v) membersArr.push(Number(isNaN(v) ? v : Number(v)));
+                });
+            }
+            const leadersArr = [];
+            if (leaderSelect && leaderSelect.value) {
+                const lv = leaderSelect.value; leadersArr.push(Number(isNaN(lv) ? lv : Number(lv)));
+            }
+
+            const payload = {
                 teamName: (formData.get('teamName') || '').trim(),
-                teamLeader: (formData.get('teamLeader') || '').toString().trim(),
-                members: (formData.get('members') || '').toString().split(',').map(s => s.trim()).filter(Boolean),
+                leaders: leadersArr,
+                members: membersArr,
                 projectId: projectId
             };
             if (editingId) {
-                const t = teams.find(x => x.id === editingId);
-                if (t) { Object.assign(t, teamData); saveTeams(teams); renderTeams(); }
+                payload.id = editingId;
+                const result = await updateTeamInDatabase(payload);
+                if (result && result.error) {
+                    showTeamFormMessage(result.error);
+                    return;
+                }
             } else {
-                const newTeam = { 
-                    id: generateId(), ...teamData 
-                }; 
-                teams.push(newTeam); 
-                saveTeams(teams); 
-                renderTeams();
+                const result = await createTeamInDatabase(payload);
+                if (result && result.error) {
+                    showTeamFormMessage(result.error);
+                    return;
+                }
             }
+            const context2 = getCurrentProjectContext();
+            teams = await fetchTeamsFromDatabase(context2.projectId);
+            renderTeams();
             closeTeamPopup();
         });
     }
 
-    // Initial render
-    renderTeams();
-
-    // Listen for storage changes
-    window.addEventListener('storage', function (e) {
-        if (e.key !== teamsKey) return;
-        try {
-            if (e.newValue === null) { teams = []; renderTeams(); return; }
-            const updated = JSON.parse(e.newValue);
-            if (!Array.isArray(updated)) return;
-            teams = updated; renderTeams(); EmptyMsgDisplayTeams();
-        } catch (err) { console.error('Failed to update teams from storage:', err); }
-    });
+    // Initial load and render
+    (async function init() {
+        const context = getCurrentProjectContext();
+        if (context.projectId) {
+            teams = await fetchTeamsFromDatabase(context.projectId);
+        }
+        renderTeams();
+    })();
 });

@@ -93,55 +93,60 @@ document.addEventListener('DOMContentLoaded', function () {
     //------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
     // Team Management Integration
     
-    // Get current project context (from URL params, localStorage, or default)
+    // Get current project context (from URL params or server-rendered JS)
     function getCurrentProjectContext() {
         const urlParams = new URLSearchParams(window.location.search);
         const projectId = urlParams.get('projectId');
         if (projectId) return { projectId, source: 'url' };
-
-        const sessionProject = sessionStorage.getItem('currentProject');
-        if (sessionProject) return { ...JSON.parse(sessionProject), source: 'session' };
-
+        if (window.__CURRENT_PROJECT && window.__CURRENT_PROJECT.projectId) return { projectId: window.__CURRENT_PROJECT.projectId, projectName: window.__CURRENT_PROJECT.projectName, source: 'server' };
         return { projectId: null, projectName: null, source: 'default' };
+    }
+
+    function getCurrentTeamId() {
+        const urlParams = new URLSearchParams(window.location.search);
+        return urlParams.get('teamId');
     }
     
 
-    // Show or hide the "no tasks" message based on current tasks in storage
+    // Show or hide the "no tasks" message based on current tasks
     function EmptyMsgDisplay() {
         const emptyMsg = document.getElementById('EmptyMsg') || document.getElementById('EmptyMsg-TeamBoard');
-        const raw = localStorage.getItem(tasksKey);
-        if (!raw || raw == '[]') {
+        if (!tasks || tasks.length === 0) {
             if (emptyMsg) emptyMsg.style.display = '';
             console.log('Empty message shown');
         } else {
-            // Hide EmptyMsg if tasks are present
             if (emptyMsg) emptyMsg.style.display = 'none';
             console.log('Empty message hidden');
         }
     }
 
-    // Load tasks from localStorage
-    function loadTasks() {
-        const raw = localStorage.getItem(tasksKey);
-        EmptyMsgDisplay();
-        if (!raw || raw == '[]') {
-            console.log('localStorage is empty or has no tasks')
-            return null
-        } else {
-            console.log('Loaded tasks:', raw);
-            return JSON.parse(raw);
-        }
+    // Tasks API base
+    const TASKS_API = '/TeamProjectManage/public/index.php/api/tasks';
+
+    async function fetchTasksFromDatabase(teamId, projectId) {
+        try {
+            const url = teamId
+                ? `${TASKS_API}?teamId=${encodeURIComponent(teamId)}`
+                : (projectId ? `${TASKS_API}?projectId=${encodeURIComponent(projectId)}` : TASKS_API);
+            const res = await fetch(url);
+            if (!res.ok) return [];
+            return await res.json();
+        } catch (e) { console.warn('Failed to fetch tasks', e); return []; }
     }
 
-    // Save tasks to localStorage
-    function saveTasks(arr) {
-        const raw = JSON.stringify(arr, null, 2);
-        console.log('Saving tasks:', raw);
-        localStorage.setItem(tasksKey, raw);
-        // broadcast to same-origin tabs
-        try { if (bc) bc.postMessage({ type: 'tasks-updated', payload: raw }); } catch (e) { }
+    async function createTaskInDatabase(payload) {
+        const res = await fetch(TASKS_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        return res.ok ? await res.json() : null;
+    }
 
-        EmptyMsgDisplay();
+    async function updateTaskInDatabase(payload) {
+        const res = await fetch(`${TASKS_API}/update`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        return res.ok ? await res.json() : null;
+    }
+
+    async function deleteTaskInDatabase(id) {
+        const res = await fetch(`${TASKS_API}/delete`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+        return res.ok ? await res.json() : null;
     }
 
     // Create a task element
@@ -163,9 +168,9 @@ document.addEventListener('DOMContentLoaded', function () {
             return 'To Do';
         })(task.status);
         badge.textContent = statusLabel;
-        const emp = document.createElement('span'); emp.className = 'info-pill'; emp.textContent = (task.assignee || '').trim();
+        const emp = document.createElement('span'); emp.className = 'info-pill'; emp.textContent = ((task.assignee_name || task.assignee) || '').trim();
         const date = document.createElement('span'); date.className = 'info-pill';
-        const dueRaw = (task.due || '').trim();
+        const dueRaw = ((task.due_date || task.due) || '').toString().trim();
         let dueText = '';
         if (dueRaw) {
             const m = dueRaw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -286,8 +291,8 @@ document.addEventListener('DOMContentLoaded', function () {
         return d;
     }
 
-    // initialise tasks: load from localStorage
-    let tasks = loadTasks();
+    // initialise tasks: load from API
+    let tasks = [];
 
     function normaliseLoadedTasks(arr) {
         // Ensure tasks use DD-MM-YYYY for stored/display dates.
@@ -325,7 +330,14 @@ document.addEventListener('DOMContentLoaded', function () {
             let normalised = normaliseLoadedTasks(seed);
             normalised = ensureTaskIds(normalised);
             tasks = normalised;
-            saveTasks(tasks);
+            // persist  tasks to server
+            (async function persistSeed() {
+                for (const t of tasks) {
+                    await createTaskInDatabase({ title: t.title, description: t.description, due_date: t.due, assignee_name: t.assignee, risk: t.risk, status: t.status, projectId: t.projectId || null, teamId: getCurrentTeamId() || null });
+                }
+                tasks = await fetchTasksFromDatabase(getCurrentTeamId(), getCurrentProjectContext().projectId);
+                showAll();
+            })();
         } else {
             // no seeds found on this page
             tasks = [];
@@ -335,7 +347,7 @@ document.addEventListener('DOMContentLoaded', function () {
         document.querySelectorAll('.main-content > details').forEach(function (n) { n.remove(); });
     }
 
-    // if tasks loaded from storage, normalise to ensure ISO dates
+    // if tasks loaded, normalise to ensure ISO dates
     if (tasks) {
         tasks = normaliseLoadedTasks(tasks);
         tasks = ensureTaskIds(tasks);
@@ -348,12 +360,12 @@ document.addEventListener('DOMContentLoaded', function () {
         try {
             const context = getCurrentProjectContext();
             const currentProjectId = context && context.projectId ? context.projectId : null;
+            const currentTeamId = getCurrentTeamId();
             
             // If tasks exist, filter by projectId when viewing a project page.
             const toRender = (tasks || []).filter(function (t) {
-                // Only show tasks that belong to the current project when a projectId is present
-                if (currentProjectId) return t.projectId && t.projectId === currentProjectId;
-                // When no project context, show all non-project tasks (or all tasks)
+                if (currentTeamId) return t.team_id && t.team_id == currentTeamId;
+                if (currentProjectId) return t.project_id && t.project_id == currentProjectId;
                 return true;
             });
             toRender.forEach(function (t) { taskArea.appendChild(createTaskElement(t)); });
@@ -362,45 +374,44 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    showAll();
-    
-    // Load team information for team leader dashboard
-    loadTeamInfo();
+    // Initial load: fetch tasks from server then render
+    (async function init() {
+        const ctx = getCurrentProjectContext();
+        tasks = await fetchTasksFromDatabase(getCurrentTeamId(), ctx.projectId);
+        if (tasks) {
+            tasks = normaliseLoadedTasks(tasks);
+            tasks = ensureTaskIds(tasks);
+        }
+        showAll();
+        // Load team information for team leader dashboard
+        loadTeamInfo();
+    })();
 
-    // handle submit: create a task, persist and append
+    // handle submit: create or update task via API
     if (form) {
-        form.addEventListener('submit', function (e) {
+        form.addEventListener('submit', async function (e) {
             e.preventDefault();
             const projectContext = getCurrentProjectContext();
-            const values = {
+            const payload = {
                 title: form.title.value.trim(),
                 description: form.description.value.trim(),
-                // store DD-MM-YYYY (UK display) — convert the date input (ISO) to display format
-                due: (function (v) { if (!v) return ''; const m = v.match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? (m[3] + '-' + m[2] + '-' + m[1]) : v; })(form.due.value || '') || '',
-                assignee: form.assignee.value.trim(),
-                risk: form.risk.value || '',
+                due_date: form.due.value || null,
+                assignee_name: form.assignee.value.trim() || null,
+                risk: form.risk.value || null,
                 status: 'status-todo',
-                projectId: projectContext.projectId || null
+                projectId: projectContext.projectId || null,
+                teamId: getCurrentTeamId() || null
             };
             if (editingId) {
-                // update existing task
-                console.log('Editing task id:', editingId);
-                const idx = tasks.findIndex(x => x.id === editingId);
-                if (idx !== -1) { // if task found
-                    tasks[idx] = { ...tasks[idx], ...values }; // update tasks[idx] with values from values variable
-                }
+                await updateTaskInDatabase(Object.assign({ id: editingId }, payload));
                 editingId = null;
             } else {
-                console.log('--------------------------')
-                console.log('Adding new task', values);
-                // create new task with id if not editing
-                const newTask = { id: generateId(), ...values }; // create new task with id
-                tasks.push(newTask);
+                await createTaskInDatabase(payload);
             }
-            saveTasks(tasks);
+            // refresh list from server
+            tasks = await fetchTasksFromDatabase(getCurrentTeamId(), projectContext.projectId);
             showAll();
             form.reset();
-            // cleanup edit state and close
             cleanupEditState();
             closePopup();
         });
@@ -424,8 +435,15 @@ document.addEventListener('DOMContentLoaded', function () {
         form.title.value = task.title || '';
         form.description.value = task.description || '';
         // convert stored DD-MM-YYYY back to ISO for the date input
-        form.due.value = (function (v) { if (!v) return ''; const m = v.match(/^(\d{2})-(\d{2})-(\d{4})$/); return m ? (m[3] + '-' + m[2] + '-' + m[1]) : v; })(task.due) || '';
-        form.assignee.value = task.assignee || '';
+        // set due date (source may be due_date or due in different formats)
+        const rawDue = (task.due_date || task.due) || '';
+        form.due.value = (function (v) { 
+            if (!v) return ''; 
+            const m1 = v.match(/^(\d{4})-(\d{2})-(\d{2})$/); 
+            if (m1) return m1[0]; 
+            const m2 = v.match(/^(\d{2})-(\d{2})-(\d{4})$/); 
+            return m2 ? (m2[3] + '-' + m2[2] + '-' + m2[1]) : v; })(rawDue) || '';
+        form.assignee.value = (task.assignee_name || task.assignee) || '';
         // Set the risk level radio button
         if (task.risk) {
             const riskRadio = form.querySelector(`input[name="risk"][value="${task.risk}"]`);
@@ -449,14 +467,16 @@ document.addEventListener('DOMContentLoaded', function () {
                 del.addEventListener('click', function () {
                     if (!confirm('Delete this task?')) return;
 
-                    // recalculate projectId before removing task
-                    tasks = tasks.filter(t => t.id !== id);
-                    saveTasks(tasks);
-                    console.log('--------------------------')
-                    console.log('Task deleted:', id);
-                    showAll();
-                    cleanupEditState();
-                    closePopup();
+                    // delete via API and refresh
+                        (async function () {
+                            await deleteTaskInDatabase(id);
+                            const ctx = getCurrentProjectContext();
+                            tasks = await fetchTasksFromDatabase(getCurrentTeamId(), ctx.projectId);
+                            console.log('Task deleted:', id);
+                            showAll();
+                            cleanupEditState();
+                            closePopup();
+                        })();
                 });
                 // insert delete button before Cancel button
                 const cancel = actions.querySelector('#cancelAddTask');
@@ -469,15 +489,15 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Toggle task done status
     function toggleTaskDone(id) {
-        const task = tasks.find(t => t.id === id);
-        if (!task) return;
-        if (task.status === 'status-done') {
-            task.status = 'status-todo';
-        } else {
-            task.status = 'status-done';
-        }
-        saveTasks(tasks);
-        showAll();
+        (async function () {
+            const task = tasks.find(t => t.id === id);
+            if (!task) return;
+            const newStatus = (task.status === 'status-done') ? 'status-todo' : 'status-done';
+            await updateTaskInDatabase({ id: id, status: newStatus });
+            const ctx = getCurrentProjectContext();
+            tasks = await fetchTasksFromDatabase(getCurrentTeamId(), ctx.projectId);
+            showAll();
+        })();
     }
 
     // Listen for changes to localStorage from other tabs
