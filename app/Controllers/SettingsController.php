@@ -4,6 +4,8 @@ namespace App\Controllers;
 use App\Core\Upload;
 use Exception;
 use App\Core\App;
+use App\Http\Forms\SecurityForm;
+use App\Core\Validator;
 
 class SettingsController {
   public function index() {
@@ -32,5 +34,31 @@ class SettingsController {
     } catch (Exception $e) {
         echo $e->getMessage();
     }
+  }
+  public function updateSecurity() {
+    $currentPassword = $_POST['current_password'] ?? '';
+    $newPassword = $_POST['new_password'] ?? '';
+    $confirmPassword = $_POST['confirm_password'] ?? '';
+
+    $form = SecurityForm::validate([ "password" => $newPassword, "password2" => $confirmPassword ]);
+
+    if (Validator::newPassword($newPassword)) { 
+      $db = App::resolve("Core\Database"); 
+      $user = $db->query("SELECT password FROM Users WHERE id = :id", ["id" => $_SESSION["user"]["id"]])->fetch(); 
+
+      if (password_verify($currentPassword, $user["password"])) { 
+        $hashedPassword = password_hash($newPassword, PASSWORD_DEFAULT); 
+        $db->query("UPDATE Users SET password = :password WHERE id = :id", ["password" => $hashedPassword, "id" => $_SESSION["user"]["id"]]); 
+        redirect('/TeamProjectManage/public/index.php/settings#security'); 
+        exit; 
+      } else { 
+        $form->error("current_password", "Current password is incorrect"); 
+        redirect('/TeamProjectManage/public/index.php/settings#security');
+      } 
+
+    } else { 
+      $form->error("new_password", "*password length must have at least 8 characters \n *password must contain at least one uppercase letter \n *password must contain at least one lowercase letter \n *password must contain at least one number \n *password must contain at least one special character")->throw();
+    }
+
   }
 }

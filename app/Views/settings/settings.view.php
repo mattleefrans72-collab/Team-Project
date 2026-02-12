@@ -352,19 +352,27 @@
                     <h3>Password</h3>
                     <p class="text-muted mb-3">Ensure your account is using a strong password to stay secure</p>
 
-                    <form action="" method="post">
+                    <form action="/TeamProjectManage/public/index.php/settings/security" method="post">
                         <div class="row g-3">
                             <div class="col-md-12">
                                 <label class="form-label">Current Password</label>
-                                <input type="password" class="form-control">
+                                <input type="password" class="form-control" required name="current_password">
+                                <?php if (isset($errors["current_password"])) : ?> 
+                                    <p class="error-message"><?= $errors["current_password"]?></p> 
+                                <?php endif; ?> 
                             </div>
+                        </div>
+                        <div class="row g-3 mt-2">
                             <div class="col-md-6">
                                 <label class="form-label">New Password</label>
-                                <input type="password" class="form-control">
+                                <input type="password" class="form-control" required name="new_password">
+                                <?php if (isset($errors["new_password"])) : ?> 
+                                    <p class="error-message"><?= $errors["new_password"]?></p> 
+                                <?php endif; ?> 
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label">Confirm New Password</label>
-                                <input type="password" class="form-control">
+                                <input type="password" class="form-control" required name="confirm_password">
                             </div>
                         </div>
                         <div class="mt-4">
@@ -673,7 +681,7 @@ settingsMenuItems.forEach(item => {
         
         
         const targetSection = item.getAttribute('data-section');
-        window.location.hash = targetSection;
+        history.pushState(null, '', '#' + targetSection);
         
         
         settingsMenuItems.forEach(menuItem => {
@@ -691,8 +699,6 @@ settingsMenuItems.forEach(item => {
         
         document.getElementById(targetSection).classList.add('active');
         
-        
-        document.querySelector('.settings-content').scrollTop = 0;
     });
 });
 
@@ -726,6 +732,7 @@ function activateSection(sectionId) {
     if (section) {
         section.classList.add('active');
     }
+    document.querySelector('.settings-content').scrollTop = 0;
 }
 
 window.addEventListener('load', () => {

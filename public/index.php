@@ -31,8 +31,8 @@ try {
 } catch(ValidationExeption $exception) {
   Session::flash("errors", $exception->errors);
   Session::flash("old", $exception->old);
-
-  return redirect($router->previousURI());
+  
+  return redirect($router->previousURI() . $exception->section);
 }
 
 
