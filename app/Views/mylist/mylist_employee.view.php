@@ -7,41 +7,9 @@
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.5/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<link rel="stylesheet" href="\..\TeamProjectManage/public/style/mytodo/todo.view.css">
+<link rel="stylesheet" href="\..\TeamProjectManage/public/style/mylist/mylist.view.css">
 <link rel="stylesheet" href="\..\TeamProjectManage/public/style/nav.css">
 
-<style>
-body { font-family: 'Poppins', sans-serif; background-color: #f5f5f5; }
-.task-card {
-    background: white;
-    border-radius: 8px;
-    border: 1px solid #e0e0e0;
-    padding: 16px;
-    margin-bottom: 12px;
-    transition: all 0.2s;
-    cursor: pointer;
-}
-.task-card:hover { box-shadow: 0 4px 8px rgba(0,0,0,0.1); transform: translateY(-2px); }
-.priority-critical { background: #fee; color: #c00; border: 1px solid #fcc; padding: 4px 8px; border-radius: 12px; font-size: 0.75rem; }
-.priority-high { background: #fff3e0; color: #e65100; border: 1px solid #ffe0b2; padding: 4px 8px; border-radius: 12px; font-size: 0.75rem; }
-.priority-medium { background: #fff9c4; color: #f57f17; border: 1px solid #fff59d; padding: 4px 8px; border-radius: 12px; font-size: 0.75rem; }
-.priority-low { background: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; padding: 4px 8px; border-radius: 12px; font-size: 0.75rem; }
-.kanban-column { background-color: #fafafa; border-radius: 8px; padding: 16px; min-height: 400px; }
-.kanban-header { font-weight: 600; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 3px solid; }
-.kanban-todo { border-color: #2196f3; }
-.kanban-progress { border-color: #ff9800; }
-.kanban-done { border-color: #4caf50; }
-.success-toast {
-    position: fixed; top: 80px; right: 20px; background: white; padding: 16px 24px;
-    border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); border-left: 4px solid #4caf50;
-    display: none; z-index: 9999; animation: slideIn 0.3s ease;
-}
-.success-toast.show { display: flex; align-items: center; gap: 12px; }
-@keyframes slideIn {
-    from { transform: translateX(400px); opacity: 0; }
-    to { transform: translateX(0); opacity: 1; }
-}
-</style>
 </head>
 <body>
 
