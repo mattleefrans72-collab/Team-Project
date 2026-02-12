@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Settings - Make-It-All</title>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.5/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<link rel="stylesheet" href="\..\TeamProjectManage/public/style/mytodo/todo.css">
 <link rel="stylesheet" href="\..\TeamProjectManage/public/style/nav.css">
 
 <style>
@@ -127,7 +127,6 @@
         width: 100px;
         height: 100px;
         border-radius: 50%;
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -244,41 +243,55 @@
                 
                 <div class="settings-card">
                     <h3>Personal Information</h3>
-                    <div class="d-flex align-items-center mb-4">
-                        <div class="profile-avatar">JD</div>
-                        <button class="btn btn-outline-primary ms-3">Change Avatar</button>
+                    <div class="align-items-center mb-4">
+                    <div class="d-flex">
+                        <img src="/TeamProjectManage/public/uploads/<?= $user['profile_picture'] ?? 'default_picture.png' ?>" id="avatarPreview" class="profile-avatar">
+                        <div class="d-flex flex-column justify-content-center">
+                            <button type="button" class="btn btn-outline-primary ms-4 py-2" onclick="document.getElementById('avatarInput').click()">Change Avatar</button>
+                        </div>
+                        
                     </div>
-                    
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label class="form-label">First Name</label>
-                            <input type="text" class="form-control" value="John">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Last Name</label>
-                            <input type="text" class="form-control" value="Doe">
-                        </div>
-                        <div class="col-md-12">
-                            <label class="form-label">Job Title</label>
-                            <input type="text" class="form-control" value="Project Manager">
-                        </div>
-                        <div class="col-md-12">
-                            <label class="form-label">Department</label>
-                            <select class="form-select">
-                                <option>IT</option>
-                                <option>Development</option>
-                                <option>Management</option>
-                                <option>Design</option>
-                            </select>
-                        </div>
-                        <div class="col-md-12">
-                            <label class="form-label">Bio</label>
-                            <textarea class="form-control" rows="3" placeholder="Tell us about yourself..."></textarea>
-                        </div>
-                    </div>
-                    
-                    <div class="mt-4">
-                        <button class="btn btn-save">Save Changes</button>
+                            <form action="/TeamProjectManage/public/index.php/settings/updateProfile" method="POST" enctype="multipart/form-data">
+
+                                <input type="file" name="profile_pic" id="avatarInput" accept="image/*" hidden>
+                                
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label">First Name</label>
+                                        <input type="text" class="form-control" name="first_name" value="<?= $user['first_name'] ?? '' ?>">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Last Name</label>
+                                        <input type="text" class="form-control" name="last_name" value="<?= $user['last_name'] ?? '' ?>">
+                                    </div>
+                                    <div class="col-md-12">
+                                        <label class="form-label">Role</label>
+                                        <div class="position-relative">
+                                            <input type="text" class="form-control bg-light" readonly value="<?= $user['role']?>">
+                                            <i class="bi bi-lock-fill position-absolute top-50 end-0 translate-middle-y me-3 text-muted"></i>
+                                        </div>
+                                        
+                                    </div>
+                                </div>
+                                
+                                <div class="mt-4">
+                                    <button type="submit" class="btn btn-save">Save Changes</button>
+                                </div>
+                            </form>
+
+                            <script>
+                            //show preview of uploaded image
+                            const input = document.getElementById('avatarInput');
+                            const preview = document.getElementById('avatarPreview');
+
+                            input.addEventListener('change', function () {
+                            const file = this.files && this.files[0];
+                            if (!file) return;
+
+                            preview.src = URL.createObjectURL(file);
+                            });
+                            </script>
+
                     </div>
                 </div>
             </div>
@@ -292,16 +305,13 @@
                     <div class="row g-3">
                         <div class="col-md-12">
                             <label class="form-label">Email Address</label>
-                            <input type="email" class="form-control" value="john.doe@make-it-all.co.uk" readonly>
+                            <div class="position-relative">
+                                <input type="email" class="form-control bg-light" value="<?= $user['email']?>" readonly>
+                                <i class="bi bi-lock-fill position-absolute top-50 end-0 translate-middle-y me-3 text-muted"></i>
+                            </div>
+                            
                             <small class="text-muted">Your email address cannot be changed as it's your username</small>
                         </div>
-                        <div class="col-md-12">
-                            <label class="form-label">Phone Number</label>
-                            <input type="tel" class="form-control" value="+44 123 456 7890">
-                        </div>
-                    </div>
-                    <div class="mt-4">
-                        <button class="btn btn-save">Update Contact Info</button>
                     </div>
                 </div>
 
@@ -341,61 +351,26 @@
                 <div class="settings-card">
                     <h3>Password</h3>
                     <p class="text-muted mb-3">Ensure your account is using a strong password to stay secure</p>
-                    <div class="row g-3">
-                        <div class="col-md-12">
-                            <label class="form-label">Current Password</label>
-                            <input type="password" class="form-control">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label">New Password</label>
-                            <input type="password" class="form-control">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Confirm New Password</label>
-                            <input type="password" class="form-control">
-                        </div>
-                    </div>
-                    <div class="mt-4">
-                        <button class="btn btn-save">Change Password</button>
-                    </div>
-                </div>
 
-                <div class="settings-card">
-                    <h3>Two-Factor Authentication</h3>
-                    <p class="text-muted mb-3">Add an extra layer of security to your account</p>
-                    <div class="form-check form-switch mb-3">
-                        <input class="form-check-input" type="checkbox" id="twoFactorAuth">
-                        <label class="form-check-label" for="twoFactorAuth">
-                            Enable Two-Factor Authentication
-                        </label>
-                    </div>
-                    <button class="btn btn-outline-primary">Configure 2FA</button>
-                </div>
-
-                <div class="settings-card">
-                    <h3>Active Sessions</h3>
-                    <p class="text-muted mb-3">Manage your active sessions across devices</p>
-                    <div class="list-group mb-3">
-                        <div class="list-group-item d-flex justify-content-between align-items-center">
-                            <div>
-                                <i class="fas fa-laptop me-2 text-primary"></i>
-                                <strong>Windows PC</strong> - Loughborough, UK
-                                <br>
-                                <small class="text-muted">Current session • Last active: now</small>
+                    <form action="" method="post">
+                        <div class="row g-3">
+                            <div class="col-md-12">
+                                <label class="form-label">Current Password</label>
+                                <input type="password" class="form-control">
                             </div>
-                            <span class="badge bg-success">Active</span>
-                        </div>
-                        <div class="list-group-item d-flex justify-content-between align-items-center">
-                            <div>
-                                <i class="fas fa-mobile-alt me-2 text-primary"></i>
-                                <strong>iPhone</strong> - Loughborough, UK
-                                <br>
-                                <small class="text-muted">Last active: 2 hours ago</small>
+                            <div class="col-md-6">
+                                <label class="form-label">New Password</label>
+                                <input type="password" class="form-control">
                             </div>
-                            <button class="btn btn-sm btn-outline-danger">Revoke</button>
+                            <div class="col-md-6">
+                                <label class="form-label">Confirm New Password</label>
+                                <input type="password" class="form-control">
+                            </div>
                         </div>
-                    </div>
-                    <button class="btn btn-outline-danger">Sign Out All Other Sessions</button>
+                        <div class="mt-4">
+                            <button class="btn btn-save">Change Password</button>
+                        </div>
+                    </form>
                 </div>
             </div>
 
@@ -698,6 +673,7 @@ settingsMenuItems.forEach(item => {
         
         
         const targetSection = item.getAttribute('data-section');
+        window.location.hash = targetSection;
         
         
         settingsMenuItems.forEach(menuItem => {
@@ -736,17 +712,27 @@ document.querySelectorAll('.form-switch .form-check-input').forEach(toggle => {
 });
 
 
-document.querySelectorAll('.btn-save').forEach(button => {
-    button.addEventListener('click', () => {
-        const originalText = button.innerHTML;
-        button.innerHTML = '<i class="fas fa-check me-2"></i>Saved!';
-        button.disabled = true;
-        
-        setTimeout(() => {
-            button.innerHTML = originalText;
-            button.disabled = false;
-        }, 2000);
-    });
+// redirect to section based on hash
+function activateSection(sectionId) {
+    settingsMenuItems.forEach(item => item.classList.remove('active'));
+    settingsSections.forEach(sec => sec.classList.remove('active'));
+
+    const menu = document.querySelector(`.settings-menu-item[data-section="${sectionId}"]`);
+    const section = document.getElementById(sectionId);
+
+    if (menu) {
+        menu.classList.add('active');
+    }
+    if (section) {
+        section.classList.add('active');
+    }
+}
+
+window.addEventListener('load', () => {
+    const hash = window.location.hash.replace('#', '');
+    if (hash) {
+        activateSection(hash);
+    }
 });
 </script>
 </body>

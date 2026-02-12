@@ -35,6 +35,7 @@ $router->get('/TeamProjectManage/public/index.php/discussion', 'App\\Controllers
 $router->get('/TeamProjectManage/public/index.php/notification', 'App\\Controllers\\NotificationController@index')->only('auth');
 
 $router->get('/TeamProjectManage/public/index.php/settings', 'App\\Controllers\\SettingsController@index')->only('auth');
+$router->post('/TeamProjectManage/public/index.php/settings/updateProfile', 'App\\Controllers\\SettingsController@updateProfile')->only('auth');
 
 $router->get('/TeamProjectManage/public/index.php/chat', 'App\\Controllers\\ChatController@index')->only('auth');
 
