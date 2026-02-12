@@ -1,8 +1,3 @@
-<?php
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
-?>
-
 <!doctype html>
 <html lang="en">
 
@@ -10,23 +5,29 @@ ini_set('display_errors', 1);
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Projects</title>
-    <link href="\..\TeamProjectManage/bootstrap-5.3.8-dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="\..\TeamProjectManage/public/bootstrap-5.3.8-dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="\..\TeamProjectManage/public/style/projectsAndTeamBoard/projectsAndTeamBoard.css">
     <link rel="stylesheet" href="\..\TeamProjectManage/public/style/nav.css">
-    <script src="scripts/projectsAndTeamBoard/project_teams.js"></script>
+    <?php $__pid = isset($projectId) ? htmlspecialchars($projectId, ENT_QUOTES) : ''; $__pname = isset($projectName) ? htmlspecialchars($projectName, ENT_QUOTES) : ''; ?>
+    <script>
+        window.__CURRENT_PROJECT = { projectId: '<?php echo $__pid; ?>', projectName: '<?php echo $__pname; ?>' };
+        window.__USER = { id: '<?php echo $_SESSION['user']['id'] ?? ''; ?>', permission: '<?php echo $_SESSION['user']['permission'] ?? ''; ?>' };
+    </script>
+    <script src="\..\TeamProjectManage/public/script/projectsAndTeamBoard/project_teams.js"></script>
 </head>
 
 <body>
     <?php view('partials/nav.php') ?>
     <?php
-    // Dummy "database" of employees for now. Replace with real DB call later.
-    $EXAMPLE = [
-        ['id' => 1, 'name' => 'Alice Johnson'],
-        ['id' => 2, 'name' => 'Bob Smith'],
-        ['id' => 3, 'name' => 'Carlos Martinez'],
-        ['id' => 4, 'name' => 'Diana Lee']
-    ];
+    // Load team leader options from the Users table.
+    $leaderOptions = [];
+    try {
+        $db = App\Core\App::resolve("Core\Database");
+        $leaderOptions = $db->query("SELECT id, username AS name FROM Users ORDER BY username ASC")->fetchAll();
+    } catch (Throwable $e) {
+        $leaderOptions = [];
+    }
     ?>
     <div class="board-content" id="mainContent">
 
@@ -44,8 +45,8 @@ ini_set('display_errors', 1);
                             Appoint team leader
                             <select name="teamLeader" id="team-leader-popup" required>
                                 <option value="">Select a team leader</option>
-                                <?php foreach ($EXAMPLE as $emp): ?>
-                                <option value="<?= htmlspecialchars($emp['name'], ENT_QUOTES) ?>"><?= htmlspecialchars($emp['name']) ?></option>
+                                <?php foreach ($leaderOptions as $emp): ?>
+                                <option value="<?= htmlspecialchars($emp['id'], ENT_QUOTES) ?>"><?= htmlspecialchars($emp['name']) ?></option>
                                 <?php endforeach; ?>
                             </select>
                         </label>
