@@ -24,7 +24,16 @@ class Validator {
     if (preg_match('/[A-Z]/', $password)) $strength++;          // Uppercase
     if (preg_match('/[0-9]/', $password)) $strength++;          // Number
     if (preg_match('/[^A-Za-z0-9]/', $password)) $strength++;   // Special char
-    return $strength >= 5;
+    return $strength >= 5; 
+ }
+   public static function newPasswordRequiredStrenth($password) {
+    $strength = [];
+    if (strlen($password) >= 8) $strength[] = "Length";                              // Length
+    if (preg_match('/[a-z]/', $password)) $strength[] = "Lowercase";          // Lowercase
+    if (preg_match('/[A-Z]/', $password)) $strength[] = "Uppercase";          // Uppercase
+    if (preg_match('/[0-9]/', $password)) $strength[] = "Number";          // Number
+    if (preg_match('/[^A-Za-z0-9]/', $password)) $strength[] = "Special char";   // Special char
+    return $strength; 
  }
 }
 ?>

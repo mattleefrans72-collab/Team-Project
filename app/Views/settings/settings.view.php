@@ -8,6 +8,7 @@
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
 <link rel="stylesheet" href="\..\TeamProjectManage/public/style/nav.css">
 
 <style>
@@ -135,7 +136,12 @@
         font-weight: 600;
         margin-bottom: 16px;
     }
-    
+    .error-message {
+        font-size: small;
+        color: red;
+        margin-bottom: -5px;
+        margin-top: 10px;
+    }
     .danger-zone {
         border: 1px solid #dc3545;
         border-radius: 8px;
@@ -208,27 +214,9 @@
                     </a>
                 </li>
                 <li>
-                    <a href="#" class="settings-menu-item" data-section="notifications">
-                        <i class="fas fa-bell"></i>
-                        <span>Notifications</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="#" class="settings-menu-item" data-section="privacy">
-                        <i class="fas fa-lock"></i>
-                        <span>Privacy</span>
-                    </a>
-                </li>
-                <li>
                     <a href="#" class="settings-menu-item" data-section="appearance">
                         <i class="fas fa-palette"></i>
                         <span>Appearance</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="#" class="settings-menu-item" data-section="preferences">
-                        <i class="fas fa-sliders-h"></i>
-                        <span>Preferences</span>
                     </a>
                 </li>
             </ul>
@@ -353,10 +341,14 @@
                     <p class="text-muted mb-3">Ensure your account is using a strong password to stay secure</p>
 
                     <form action="/TeamProjectManage/public/index.php/settings/security" method="post">
+
                         <div class="row g-3">
                             <div class="col-md-12">
                                 <label class="form-label">Current Password</label>
-                                <input type="password" class="form-control" required name="current_password">
+                                <div class="position-relative">
+                                    <input type="password" class="form-control" id="current_password" required name="current_password">
+                                    <i class="fas fa-eye password-toggle position-absolute top-50 end-0 translate-middle-y me-3 text-muted" data-target="current_password"></i>
+                                </div>
                                 <?php if (isset($errors["current_password"])) : ?> 
                                     <p class="error-message"><?= $errors["current_password"]?></p> 
                                 <?php endif; ?> 
@@ -365,14 +357,26 @@
                         <div class="row g-3 mt-2">
                             <div class="col-md-6">
                                 <label class="form-label">New Password</label>
-                                <input type="password" class="form-control" required name="new_password">
-                                <?php if (isset($errors["new_password"])) : ?> 
-                                    <p class="error-message"><?= $errors["new_password"]?></p> 
+                                <div class="position-relative">
+                                    <input type="password" class="form-control" id="new_password" required name="new_password">
+                                    
+                                    <i class="fas fa-eye password-toggle position-absolute top-50 end-0 translate-middle-y me-3 text-muted" data-target="new_password"></i>
+                                    
+                                </div>
+                                <?php if (!empty($errors['new_password'])): ?>
+                                <?php foreach ($errors['new_password'] as $error): ?>
+                                        <div class="error-message">
+                                            <?= htmlspecialchars($error) ?>
+                                        </div>
+                                    <?php endforeach; ?>
                                 <?php endif; ?> 
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label">Confirm New Password</label>
-                                <input type="password" class="form-control" required name="confirm_password">
+                                <div class="position-relative">
+                                    <input type="password" class="form-control" id="confirm_password" required name="confirm_password">
+                                    <i class="fas fa-eye password-toggle position-absolute top-50 end-0 translate-middle-y me-3 text-muted" data-target="confirm_password"></i>
+                                </div>
                             </div>
                         </div>
                         <div class="mt-4">
@@ -381,162 +385,21 @@
                     </form>
                 </div>
             </div>
+            <script>
+            // Password toggle
+            document.querySelectorAll('.password-toggle').forEach(toggle => {
+                toggle.addEventListener('click', () => {
+                    const input = document.getElementById(toggle.dataset.target);
+                    if (!input) return;
 
-         
-            <div class="settings-section" id="notifications">
-                <h2 class="mb-4">Notification Settings</h2>
-                
-                <div class="settings-card">
-                    <h3>Email Notifications</h3>
-                    <p class="text-muted mb-3">Choose what emails you'd like to receive</p>
-                    
-                    <div class="form-check form-switch mb-3">
-                        <input class="form-check-input" type="checkbox" id="emailTaskAssigned" checked>
-                        <label class="form-check-label" for="emailTaskAssigned">
-                            <strong>Task Assignments</strong>
-                            <br>
-                            <small class="text-muted">When a task is assigned to you</small>
-                        </label>
-                    </div>
-                    
-                    <div class="form-check form-switch mb-3">
-                        <input class="form-check-input" type="checkbox" id="emailTaskUpdated" checked>
-                        <label class="form-check-label" for="emailTaskUpdated">
-                            <strong>Task Updates</strong>
-                            <br>
-                            <small class="text-muted">When tasks you're involved in are updated</small>
-                        </label>
-                    </div>
-                    
-                    <div class="form-check form-switch mb-3">
-                        <input class="form-check-input" type="checkbox" id="emailDeadlines" checked>
-                        <label class="form-check-label" for="emailDeadlines">
-                            <strong>Deadline Reminders</strong>
-                            <br>
-                            <small class="text-muted">Notifications about upcoming deadlines</small>
-                        </label>
-                    </div>
-                    
-                    <div class="form-check form-switch mb-3">
-                        <input class="form-check-input" type="checkbox" id="emailComments">
-                        <label class="form-check-label" for="emailComments">
-                            <strong>Comments & Mentions</strong>
-                            <br>
-                            <small class="text-muted">When someone mentions you or comments on your posts</small>
-                        </label>
-                    </div>
-                    
-                    <div class="mt-4">
-                        <button class="btn btn-save">Save Preferences</button>
-                    </div>
-                </div>
+                    const showing = input.type === 'text';
+                    input.type = showing ? 'password' : 'text';
 
-                <div class="settings-card">
-                    <h3>Push Notifications</h3>
-                    <p class="text-muted mb-3">Manage browser and mobile push notifications</p>
-                    
-                    <div class="form-check form-switch mb-3">
-                        <input class="form-check-input" type="checkbox" id="pushEnabled" checked>
-                        <label class="form-check-label" for="pushEnabled">
-                            <strong>Enable Push Notifications</strong>
-                        </label>
-                    </div>
-                    
-                    <div class="form-check form-switch mb-3">
-                        <input class="form-check-input" type="checkbox" id="pushMessages" checked>
-                        <label class="form-check-label" for="pushMessages">
-                            <strong>Chat Messages</strong>
-                        </label>
-                    </div>
-                    
-                    <div class="form-check form-switch mb-3">
-                        <input class="form-check-input" type="checkbox" id="pushProjects" checked>
-                        <label class="form-check-label" for="pushProjects">
-                            <strong>Project Updates</strong>
-                        </label>
-                    </div>
-                    
-                    <div class="mt-4">
-                        <button class="btn btn-save">Save Preferences</button>
-                    </div>
-                </div>
-            </div>
-
-          
-            <div class="settings-section" id="privacy">
-                <h2 class="mb-4">Privacy Settings</h2>
-                
-                <div class="settings-card">
-                    <h3>Profile Visibility</h3>
-                    <p class="text-muted mb-3">Control who can see your profile information</p>
-                    
-                    <div class="mb-3">
-                        <label class="form-label">Who can see your profile?</label>
-                        <select class="form-select">
-                            <option selected>Everyone in the company</option>
-                            <option>Only my team</option>
-                            <option>Only managers</option>
-                            <option>Private</option>
-                        </select>
-                    </div>
-                    
-                    <div class="form-check form-switch mb-3">
-                        <input class="form-check-input" type="checkbox" id="showEmail" checked>
-                        <label class="form-check-label" for="showEmail">
-                            Show email address on profile
-                        </label>
-                    </div>
-                    
-                    <div class="form-check form-switch mb-3">
-                        <input class="form-check-input" type="checkbox" id="showPhone">
-                        <label class="form-check-label" for="showPhone">
-                            Show phone number on profile
-                        </label>
-                    </div>
-                    
-                    <div class="mt-4">
-                        <button class="btn btn-save">Save Settings</button>
-                    </div>
-                </div>
-
-                <div class="settings-card">
-                    <h3>Activity Tracking</h3>
-                    <p class="text-muted mb-3">Control how your activity is tracked</p>
-                    
-                    <div class="form-check form-switch mb-3">
-                        <input class="form-check-input" type="checkbox" id="trackActivity" checked>
-                        <label class="form-check-label" for="trackActivity">
-                            <strong>Enable Activity Tracking</strong>
-                            <br>
-                            <small class="text-muted">Allow managers to view your task activity and productivity metrics</small>
-                        </label>
-                    </div>
-                    
-                    <div class="form-check form-switch mb-3">
-                        <input class="form-check-input" type="checkbox" id="showOnlineStatus" checked>
-                        <label class="form-check-label" for="showOnlineStatus">
-                            <strong>Show Online Status</strong>
-                            <br>
-                            <small class="text-muted">Let others see when you're online</small>
-                        </label>
-                    </div>
-                    
-                    <div class="mt-4">
-                        <button class="btn btn-save">Save Settings</button>
-                    </div>
-                </div>
-
-                <div class="settings-card">
-                    <h3>Data & Privacy</h3>
-                    <p class="text-muted mb-3">Manage your data and privacy</p>
-                    
-                    <div class="d-grid gap-2">
-                        <button class="btn btn-outline-primary">Download My Data</button>
-                        <button class="btn btn-outline-secondary">View Privacy Policy</button>
-                    </div>
-                </div>
-            </div>
-
+                    toggle.classList.toggle('fa-eye', showing);
+                    toggle.classList.toggle('fa-eye-slash', !showing);
+                });
+            });
+            </script>
             
             <div class="settings-section" id="appearance">
                 <h2 class="mb-4">Appearance Settings</h2>
@@ -550,7 +413,6 @@
                         <select class="form-select">
                             <option selected>Light</option>
                             <option>Dark</option>
-                            <option>Auto (System)</option>
                         </select>
                     </div>
                     
@@ -594,74 +456,6 @@
                     <div class="mt-4">
                         <button class="btn btn-save">Save Preferences</button>
                     </div>
-                </div>
-            </div>
-
-          
-            <div class="settings-section" id="preferences">
-                <h2 class="mb-4">General Preferences</h2>
-                
-                <div class="settings-card">
-                    <h3>Default Views</h3>
-                    <p class="text-muted mb-3">Set your preferred default views</p>
-                    
-                    <div class="mb-3">
-                        <label class="form-label">Task View</label>
-                        <select class="form-select">
-                            <option selected>Kanban Board</option>
-                            <option>List View</option>
-                            <option>Calendar View</option>
-                        </select>
-                    </div>
-                    
-                    <div class="mb-3">
-                        <label class="form-label">Default Priority Filter</label>
-                        <select class="form-select">
-                            <option selected>All Priorities</option>
-                            <option>Critical Only</option>
-                            <option>High & Critical</option>
-                            <option>Medium & Above</option>
-                        </select>
-                    </div>
-                    
-                    <div class="mt-4">
-                        <button class="btn btn-save">Save Preferences</button>
-                    </div>
-                </div>
-
-                <div class="settings-card">
-                    <h3>Calendar Settings</h3>
-                    
-                    <div class="mb-3">
-                        <label class="form-label">Week Starts On</label>
-                        <select class="form-select">
-                            <option>Sunday</option>
-                            <option selected>Monday</option>
-                            <option>Saturday</option>
-                        </select>
-                    </div>
-                    
-                    <div class="mb-3">
-                        <label class="form-label">Working Hours</label>
-                        <div class="row g-2">
-                            <div class="col-6">
-                                <input type="time" class="form-control" value="09:00">
-                            </div>
-                            <div class="col-6">
-                                <input type="time" class="form-control" value="17:00">
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div class="mt-4">
-                        <button class="btn btn-save">Save Settings</button>
-                    </div>
-                </div>
-
-                <div class="settings-card danger-zone">
-                    <h4><i class="fas fa-exclamation-triangle me-2"></i>Danger Zone</h4>
-                    <p class="mb-3">These actions are irreversible. Please proceed with caution.</p>
-                    <button class="btn btn-danger">Deactivate Account</button>
                 </div>
             </div>
         </div>

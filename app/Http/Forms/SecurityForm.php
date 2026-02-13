@@ -2,10 +2,10 @@
 namespace App\Http\Forms;
 use App\Core\ValidationExeption;
 class SecurityForm {
-  protected $errors = [];
+  protected array$errors = [];
   public function __construct(public array $attribute) { 
     if($attribute["password"] !== $attribute['password2']) { 
-      $this->errors["new_password"] = "Passwords does not match"; 
+      $this->errors["new_password"][] = "Passwords does not match"; 
       } 
     } 
   public static function validate($attribute) {
@@ -22,7 +22,7 @@ class SecurityForm {
       return $this->errors; 
       }
     public function error($field, $message) { 
-      $this->errors[$field] = $message; 
+      $this->errors[$field][] = $message; 
       return $this; 
     }
 }

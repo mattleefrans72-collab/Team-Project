@@ -6,13 +6,14 @@ use Exception;
 use App\Core\App;
 use App\Http\Forms\SecurityForm;
 use App\Core\Validator;
+use App\Core\Session;
 
 class SettingsController {
   public function index() {
     $db = App::resolve("Core\Database");
     $user = $db->query("SELECT * FROM Users WHERE id = :id", ["id" => $_SESSION["user"]["id"]])->fetch();
     $teams = $db->query("SELECT * FROM teams t JOIN team_members tm ON t.id = tm.team_id WHERE tm.user_id = :id", ["id" => $_SESSION["user"]["id"]])->fetchAll();
-    view('settings/settings.view.php', ["user" => $user, "teams" => $teams]);
+    view('settings/settings.view.php', ["user" => $user, "teams" => $teams, "errors" => Session::get("errors") ?? []]);
   }
   public function updateProfile() {
     $uploader = new Upload(base_path('public/uploads'));
@@ -44,20 +45,35 @@ class SettingsController {
 
     if (Validator::newPassword($newPassword)) { 
       $db = App::resolve("Core\Database"); 
-      $user = $db->query("SELECT password FROM Users WHERE id = :id", ["id" => $_SESSION["user"]["id"]])->fetch(); 
+      $user = $db->query("SELECT * FROM Users WHERE id = :id", ["id" => $_SESSION["user"]["id"]])->fetch(); 
 
-      if (password_verify($currentPassword, $user["password"])) { 
+      if (password_verify($currentPassword, $user["password_hash"])) { 
         $hashedPassword = password_hash($newPassword, PASSWORD_DEFAULT); 
-        $db->query("UPDATE Users SET password = :password WHERE id = :id", ["password" => $hashedPassword, "id" => $_SESSION["user"]["id"]]); 
+        $db->query("UPDATE Users SET password_hash = :password WHERE id = :id", ["password" => $hashedPassword, "id" => $_SESSION["user"]["id"]]); 
         redirect('/TeamProjectManage/public/index.php/settings#security'); 
         exit; 
       } else { 
-        $form->error("current_password", "Current password is incorrect"); 
-        redirect('/TeamProjectManage/public/index.php/settings#security');
+        $form->error("current_password", "Current password is incorrect")->throw(); 
       } 
 
     } else { 
-      $form->error("new_password", "*password length must have at least 8 characters \n *password must contain at least one uppercase letter \n *password must contain at least one lowercase letter \n *password must contain at least one number \n *password must contain at least one special character")->throw();
+      if (!in_array("Length", Validator::newPasswordRequiredStrenth($newPassword))) { 
+        $form->error("new_password", "Password must be at least 8 characters long"); 
+      } 
+      if (!in_array("Lowercase", Validator::newPasswordRequiredStrenth($newPassword))) { 
+        $form->error("new_password", "Password must contain at least one lowercase letter"); 
+      } 
+      if (!in_array("Uppercase", Validator::newPasswordRequiredStrenth($newPassword))) { 
+        $form->error("new_password", "Password must contain at least one uppercase letter"); 
+      } 
+      if (!in_array("Number", Validator::newPasswordRequiredStrenth($newPassword))) { 
+        $form->error("new_password", "Password must contain at least one number"); 
+      } 
+      if (!in_array("Special char", Validator::newPasswordRequiredStrenth($newPassword))) { 
+        $form->error("new_password", "Password must contain at least one special character"); 
+      } 
+
+       $form->throw();
     }
 
   }

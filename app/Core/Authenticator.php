@@ -48,6 +48,7 @@ class Authenticator {
     Session::destroy();
   }  
   
+  // set remember me token in database and cookie
   public static function setTokens($user) {
     $token = bin2hex(random_bytes(32));
     $hashedToken = hash('sha256', $token);
@@ -58,6 +59,7 @@ class Authenticator {
     setcookie('remember_me', $token, time() + (86400 * 30),"/", "", true, true);
   }
 
+  // validate token from cookie and log in user if valid
   public static function validateToken($token) {
     $hashedToken = hash('sha256', $token);
 
