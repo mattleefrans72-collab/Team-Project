@@ -35,6 +35,7 @@ $router->get('/TeamProjectManage/public/index.php/discussion', 'App\\Controllers
 $router->get('/TeamProjectManage/public/index.php/notification', 'App\\Controllers\\NotificationController@index')->only('auth');
 
 $router->get('/TeamProjectManage/public/index.php/settings', 'App\\Controllers\\SettingsController@index')->only('auth');
+$router->get('/TeamProjectManage/public/index.php/settings/reset', 'App\\Controllers\\SettingsController@reset')->only('auth')->perms(['manager']);
 $router->post('/TeamProjectManage/public/index.php/settings/updateProfile', 'App\\Controllers\\SettingsController@updateProfile')->only('auth');
 $router->post('/TeamProjectManage/public/index.php/settings/security', 'App\\Controllers\\SettingsController@updateSecurity')->only('auth');
 

@@ -87,4 +87,8 @@ class SettingsController {
     }
 
   }
+  public function reset() {
+    view('settings/reset.view.php');
+
+  }
 }

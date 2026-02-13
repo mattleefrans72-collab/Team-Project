@@ -10,168 +10,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
 <link rel="stylesheet" href="\..\TeamProjectManage/public/style/nav.css">
-
-<style>
-    .settings-container {
-        display: flex;
-        min-height: calc(100vh - 56px);
-    }
-    
-    .settings-sidebar {
-        width: 280px;
-        background: white;
-        border-right: 1px solid #e0e0e0;
-        padding: 20px 0;
-    }
-    
-    .settings-menu {
-        list-style: none;
-        padding: 0;
-        margin: 0;
-    }
-    
-    .settings-menu li {
-        margin-bottom: 4px;
-    }
-    
-    .settings-menu a {
-        display: flex;
-        align-items: center;
-        padding: 12px 24px;
-        color: #333;
-        text-decoration: none;
-        transition: all 0.2s;
-        border-left: 3px solid transparent;
-    }
-    
-    .settings-menu a:hover {
-        background-color: #f5f5f5;
-        color: #667eea;
-    }
-    
-    .settings-menu a.active {
-        background-color: #f0f4ff;
-        color: #667eea;
-        border-left-color: #667eea;
-        font-weight: 500;
-    }
-    
-    .settings-menu i {
-        width: 24px;
-        margin-right: 12px;
-        font-size: 18px;
-    }
-    
-    .settings-content {
-        flex: 1;
-        padding: 40px;
-        background-color: #f5f5f5;
-    }
-    
-    .settings-section {
-        display: none;
-    }
-    
-    .settings-section.active {
-        display: block;
-    }
-    
-    .settings-card {
-        background: white;
-        border-radius: 8px;
-        padding: 24px;
-        margin-bottom: 20px;
-        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-    }
-    
-    .settings-card h3 {
-        font-size: 18px;
-        font-weight: 600;
-        margin-bottom: 16px;
-        color: #333;
-    }
-    
-    .form-label {
-        font-weight: 500;
-        color: #555;
-        margin-bottom: 8px;
-    }
-    
-    .form-switch .form-check-input {
-        width: 48px;
-        height: 24px;
-        cursor: pointer;
-    }
-    
-    .form-switch .form-check-input:checked {
-        background-color: #667eea;
-        border-color: #667eea;
-    }
-    
-    .btn-save {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
-        border: none;
-        padding: 10px 24px;
-        border-radius: 6px;
-        font-weight: 500;
-        transition: all 0.2s;
-    }
-    
-    .btn-save:hover {
-        transform: translateY(-1px);
-        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
-        color: white;
-    }
-    
-    .profile-avatar {
-        width: 100px;
-        height: 100px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: white;
-        font-size: 36px;
-        font-weight: 600;
-        margin-bottom: 16px;
-    }
-    .error-message {
-        font-size: small;
-        color: red;
-        margin-bottom: -5px;
-        margin-top: 10px;
-    }
-    .danger-zone {
-        border: 1px solid #dc3545;
-        border-radius: 8px;
-        padding: 20px;
-        background-color: #fff5f5;
-    }
-    
-    .danger-zone h4 {
-        color: #dc3545;
-        font-size: 16px;
-        font-weight: 600;
-        margin-bottom: 12px;
-    }
-    
-    @media (max-width: 768px) {
-        .settings-container {
-            flex-direction: column;
-        }
-        
-        .settings-sidebar {
-            width: 100%;
-            border-right: none;
-            border-bottom: 1px solid #e0e0e0;
-        }
-        
-        .settings-content {
-            padding: 20px;
-        }
-    }
-</style>
+<link rel="stylesheet" href="\..\TeamProjectManage/public/style/settings/settings.view.css">
 </head>
 <body>
 
@@ -219,6 +58,14 @@
                         <span>Appearance</span>
                     </a>
                 </li>
+                <?php if ($_SESSION['user']['permission'] === 'manager'): ?>
+                <li>
+                    <a href="/TeamProjectManage/public/index.php/settings/reset" class="settings-menu-item" >
+                        <i class="fas fa-palette"></i>
+                        <span>Reset</span>
+                    </a>
+                </li>
+                <?php endif; ?>
             </ul>
         </div>
 
@@ -432,31 +279,22 @@ const settingsMenuItems = document.querySelectorAll('.settings-menu-item');
 const settingsSections = document.querySelectorAll('.settings-section');
 
 settingsMenuItems.forEach(item => {
-    item.addEventListener('click', (e) => {
-        e.preventDefault();
-        
-        
-        const targetSection = item.getAttribute('data-section');
-        history.pushState(null, '', '#' + targetSection);
-        
-        
-        settingsMenuItems.forEach(menuItem => {
-            menuItem.classList.remove('active');
-        });
-        
-        
-        item.classList.add('active');
-        
-        
-        settingsSections.forEach(section => {
-            section.classList.remove('active');
-        });
-        
-        
-        document.getElementById(targetSection).classList.add('active');
-        
-    });
+  item.addEventListener('click', (e) => {
+    const targetSection = item.getAttribute('data-section');
+
+    //if real link allow normal navigation
+    if (!targetSection) return;
+
+    e.preventDefault();
+    history.pushState(null, '', '#' + targetSection);
+    settingsMenuItems.forEach(menuItem => menuItem.classList.remove('active'));
+    item.classList.add('active');
+    settingsSections.forEach(section => section.classList.remove('active'));
+    const section = document.getElementById(targetSection);
+    if (section) section.classList.add('active');
+  });
 });
+
 
 
 document.querySelectorAll('.form-switch .form-check-input').forEach(toggle => {
