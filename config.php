@@ -1,6 +1,6 @@
 <?php
 return [
-  // Database configuration
+  // Database configuration new
   'database' => [
 
     'vm' => [
