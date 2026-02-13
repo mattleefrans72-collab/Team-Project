@@ -234,14 +234,16 @@
                     <div class="align-items-center mb-4">
                     <div class="d-flex">
                         <img src="/TeamProjectManage/public/uploads/<?= $user['profile_picture'] ?? 'default_picture.png' ?>" id="avatarPreview" class="profile-avatar">
-                        <div class="d-flex flex-column justify-content-center">
+                        <div class="d-flex align-items-center mb-4 avatar-row">
                             <button type="button" class="btn btn-outline-primary ms-4 py-2" onclick="document.getElementById('avatarInput').click()">Change Avatar</button>
+                            <button type="button" class="btn btn-outline-danger ms-4 py-2" id="resetAvatarBtn">Reset Avatar</button>
                         </div>
                         
                     </div>
                             <form action="/TeamProjectManage/public/index.php/settings/updateProfile" method="POST" enctype="multipart/form-data">
 
                                 <input type="file" name="profile_pic" id="avatarInput" accept="image/*" hidden>
+                                <input type="hidden" name="reset_avatar" id="resetAvatar" value="0">
                                 
                                 <div class="row g-3">
                                     <div class="col-md-6">
@@ -271,12 +273,20 @@
                             //show preview of uploaded image
                             const input = document.getElementById('avatarInput');
                             const preview = document.getElementById('avatarPreview');
+                            const resetInput = document.getElementById('resetAvatar');
+                            const resetBtn = document.getElementById('resetAvatarBtn');
 
                             input.addEventListener('change', function () {
-                            const file = this.files && this.files[0];
-                            if (!file) return;
+                                const file = this.files && this.files[0];
+                                if (!file) return;
 
-                            preview.src = URL.createObjectURL(file);
+                                resetInput.value = '0';
+                                preview.src = URL.createObjectURL(file);
+                            });
+                            resetBtn.addEventListener('click', function () {
+                                input.value = '';
+                                preview.src = '/TeamProjectManage/public/uploads/default_picture.png';
+                                resetInput.value = '1';
                             });
                             </script>
 
@@ -302,34 +312,6 @@
                         </div>
                     </div>
                 </div>
-
-                <div class="settings-card">
-                    <h3>Language & Region</h3>
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label class="form-label">Language</label>
-                            <select class="form-select">
-                                <option>English (UK)</option>
-                                <option>English (US)</option>
-                                <option>French</option>
-                                <option>German</option>
-                                <option>Spanish</option>
-                            </select>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Timezone</label>
-                            <select class="form-select">
-                                <option>GMT (London)</option>
-                                <option>EST (New York)</option>
-                                <option>PST (Los Angeles)</option>
-                                <option>CET (Paris)</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="mt-4">
-                        <button class="btn btn-save">Save Preferences</button>
-                    </div>
-                </div>
             </div>
 
           
@@ -339,6 +321,12 @@
                 <div class="settings-card">
                     <h3>Password</h3>
                     <p class="text-muted mb-3">Ensure your account is using a strong password to stay secure</p>
+
+                    <?php if (!empty($success)): ?>
+                        <div class="alert alert-success">
+                            <?= htmlspecialchars($success) ?>
+                        </div>
+                    <?php endif; ?>
 
                     <form action="/TeamProjectManage/public/index.php/settings/security" method="post">
 
@@ -429,32 +417,6 @@
                     
                     <div class="mt-4">
                         <button class="btn btn-save">Apply Theme</button>
-                    </div>
-                </div>
-
-                <div class="settings-card">
-                    <h3>Display Options</h3>
-                    
-                    <div class="form-check form-switch mb-3">
-                        <input class="form-check-input" type="checkbox" id="compactView">
-                        <label class="form-check-label" for="compactView">
-                            <strong>Compact View</strong>
-                            <br>
-                            <small class="text-muted">Show more content on screen</small>
-                        </label>
-                    </div>
-                    
-                    <div class="form-check form-switch mb-3">
-                        <input class="form-check-input" type="checkbox" id="animations" checked>
-                        <label class="form-check-label" for="animations">
-                            <strong>Enable Animations</strong>
-                            <br>
-                            <small class="text-muted">Smooth transitions and effects</small>
-                        </label>
-                    </div>
-                    
-                    <div class="mt-4">
-                        <button class="btn btn-save">Save Preferences</button>
                     </div>
                 </div>
             </div>

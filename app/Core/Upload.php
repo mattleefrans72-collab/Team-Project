@@ -34,4 +34,9 @@ class Upload {
 
         return $fileName;
     }
+    public function unlink($fileName) {
+        if (file_exists($this->uploadDir . $fileName)) {
+            unlink($this->uploadDir . $fileName);
+        }
+    }
 }
