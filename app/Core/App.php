@@ -1,6 +1,8 @@
 <?php 
 
 namespace App\Core;
+
+// use to call classes (e.g database)
 class App {
   protected static $contanier;
   public static function setContanier($contanier) {

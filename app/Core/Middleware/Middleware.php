@@ -7,6 +7,8 @@ class Middleware {
     "guest" => Guest::class,
     "auth" => Auth::class
   ];
+
+  //main funtion to check if the user is login and to their allowed page
   public static function resolve($key) {
 
     if (!$key) {

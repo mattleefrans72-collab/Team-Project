@@ -5,6 +5,8 @@ namespace App\Http\Forms;
 use App\Core\ValidationExeption;
 use App\Core\Validator;
 class LoginForm {
+
+  //make errors if the critiria is not met
   protected $errors = [];
   public function __construct(public array $attribute) {
     if(!Validator::email($attribute["email"])) {
@@ -14,6 +16,8 @@ class LoginForm {
       $this->errors["password"] = "Invalid password";
     }
   }
+
+  //check if erroers are made (throw or session is made) 
   public static function validate($attribute) {
     $instance = new LoginForm($attribute);
 

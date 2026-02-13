@@ -5,6 +5,7 @@ namespace App\Core;
 use App\Core\Middleware\Middleware;
 use App\Core\Permission\Permission;
 
+//set what page to what contoller
 class Router {
   protected $routes = [];
   public function add($method, $uri, $controller) {
@@ -12,7 +13,7 @@ class Router {
       "uri" => $uri,
       "controller" => $controller,
       "method" => $method,
-      "middleware" => null,
+      "middleware" => null,     
       "permission" => []
     ];
     return $this;

@@ -2,6 +2,7 @@
 
 namespace App\Core;
 
+// get thing from config.php
 class Config {
   protected static array $config = [];
   protected static function load() {

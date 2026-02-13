@@ -19,20 +19,21 @@ $router = new Router();
 
 require base_path ("routes.php");
 
+//get url
 $url = parse_url($_SERVER["REQUEST_URI"])["path"];
 
-
+//allow to make own request method
 $method = $_POST["_method"] ?? $_SERVER["REQUEST_METHOD"];
 
-
+//route 
 try {
   $router->route($url, $method);
 } catch(ValidationExeption $exception) {
   Session::flash("errors", $exception->errors);
   Session::flash("old", $exception->old);
-
-  return redirect($router->previousURI());
+  
+  return redirect($router->previousURI() . $exception->section);
 }
 
 
-Session::unflash();
+Session::unflash(); //remove old data
