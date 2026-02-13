@@ -11,7 +11,7 @@ return [
     ],
 
     'remote' => [
-      'host'     => '8.228.49.32',  // change this every time starting the vm 
+      'host'     => '35.246.120.30',  // change this every time starting the vm 
       'port'     => 3306,
       'dbname'   => 'TeamProject',
       'username' => 'webremote',    // to access sql remotely (dont have to upload ur work to the vm contantly to check)
