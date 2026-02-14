@@ -32,46 +32,9 @@
 
     <div class="settings-container">
        
-        <div class="settings-sidebar">
-            <ul class="settings-menu">
-                <li>
-                    <a href="#" class="settings-menu-item active" data-section="profile">
-                        <i class="fas fa-user"></i>
-                        <span>Profile</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="#" class="settings-menu-item" data-section="account">
-                        <i class="fas fa-user-circle"></i>
-                        <span>Account</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="#" class="settings-menu-item" data-section="security">
-                        <i class="fas fa-shield-alt"></i>
-                        <span>Security</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="#" class="settings-menu-item" data-section="appearance">
-                        <i class="fas fa-palette"></i>
-                        <span>Appearance</span>
-                    </a>
-                </li>
-                <?php if ($_SESSION['user']['permission'] === 'manager'): ?>
-                <li>
-                    <a href="/TeamProjectManage/public/index.php/settings/reset" class="settings-menu-item" >
-                        <i class="fas fa-palette"></i>
-                        <span>Reset</span>
-                    </a>
-                </li>
-                <?php endif; ?>
-            </ul>
-        </div>
-
+        <?php view('settings/settings_sidebar.php') ?>
         
         <div class="settings-content">
-            
         
             <div class="settings-section active" id="profile">
                 <h2 class="mb-4">Profile Settings</h2>
@@ -235,106 +198,11 @@
                 });
             });
             </script>
-            
-            <div class="settings-section" id="appearance">
-                <h2 class="mb-4">Appearance Settings</h2>
-                
-                <div class="settings-card">
-                    <h3>Theme</h3>
-                    <p class="text-muted mb-3">Customize the look and feel of your workspace</p>
-                    
-                    <div class="mb-3">
-                        <label class="form-label">Theme Mode</label>
-                        <select class="form-select">
-                            <option selected>Light</option>
-                            <option>Dark</option>
-                        </select>
-                    </div>
-                    
-                    <div class="mb-3">
-                        <label class="form-label">Accent Color</label>
-                        <div class="d-flex gap-2">
-                            <button class="btn btn-outline-secondary" style="background-color: #667eea; width: 50px; height: 50px;"></button>
-                            <button class="btn btn-outline-secondary" style="background-color: #2196f3; width: 50px; height: 50px;"></button>
-                            <button class="btn btn-outline-secondary" style="background-color: #4caf50; width: 50px; height: 50px;"></button>
-                            <button class="btn btn-outline-secondary" style="background-color: #ff9800; width: 50px; height: 50px;"></button>
-                            <button class="btn btn-outline-secondary" style="background-color: #e91e63; width: 50px; height: 50px;"></button>
-                        </div>
-                    </div>
-                    
-                    <div class="mt-4">
-                        <button class="btn btn-save">Apply Theme</button>
-                    </div>
-                </div>
-            </div>
         </div>
     </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.5/dist/js/bootstrap.bundle.min.js"></script>
-<?php requireModule(['nav']) ?>
-<script>
-
-const settingsMenuItems = document.querySelectorAll('.settings-menu-item');
-const settingsSections = document.querySelectorAll('.settings-section');
-
-settingsMenuItems.forEach(item => {
-  item.addEventListener('click', (e) => {
-    const targetSection = item.getAttribute('data-section');
-
-    //if real link allow normal navigation
-    if (!targetSection) return;
-
-    e.preventDefault();
-    history.pushState(null, '', '#' + targetSection);
-    settingsMenuItems.forEach(menuItem => menuItem.classList.remove('active'));
-    item.classList.add('active');
-    settingsSections.forEach(section => section.classList.remove('active'));
-    const section = document.getElementById(targetSection);
-    if (section) section.classList.add('active');
-  });
-});
-
-
-
-document.querySelectorAll('.form-switch .form-check-input').forEach(toggle => {
-    toggle.addEventListener('change', () => {
-        
-        const label = toggle.nextElementSibling;
-        const originalText = label.innerHTML;
-        
-        
-        toggle.parentElement.style.opacity = '0.6';
-        setTimeout(() => {
-            toggle.parentElement.style.opacity = '1';
-        }, 200);
-    });
-});
-
-
-// redirect to section based on hash
-function activateSection(sectionId) {
-    settingsMenuItems.forEach(item => item.classList.remove('active'));
-    settingsSections.forEach(sec => sec.classList.remove('active'));
-
-    const menu = document.querySelector(`.settings-menu-item[data-section="${sectionId}"]`);
-    const section = document.getElementById(sectionId);
-
-    if (menu) {
-        menu.classList.add('active');
-    }
-    if (section) {
-        section.classList.add('active');
-    }
-    document.querySelector('.settings-content').scrollTop = 0;
-}
-
-window.addEventListener('load', () => {
-    const hash = window.location.hash.replace('#', '');
-    if (hash) {
-        activateSection(hash);
-    }
-});
-</script>
+<?php requireModule(['nav', 'settings/settings.sidebar']) ?>
 </body>
-</html>
+</html> 

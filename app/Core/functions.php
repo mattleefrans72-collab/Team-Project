@@ -44,4 +44,15 @@ function old($key, $default = '') {
 function errors($key, $default = '') {
   return Session::get("errors")[$key] ?? $default;
 }
+function requireReauth(int $time = 300): void
+{
+    if (!isset($_SESSION['reauthenticated_at'])) {
+        redirect('/TeamProjectManage/public/index.php/settings/confirm-password');
+    }
+
+    if (time() - $_SESSION['reauthenticated_at'] > $time) {
+        unset($_SESSION['reauthenticated_at']);
+        redirect('/TeamProjectManage/public/index.php/settings/confirm-password');
+    }
+}
 ?>

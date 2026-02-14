@@ -88,7 +88,39 @@ class SettingsController {
 
   }
   public function reset() {
-    view('settings/reset.view.php');
+    requireReauth();
+
+    $db = App::resolve("Core\Database");
+    $users = $db->query("SELECT * FROM Reset WHERE reset_date IS NULL")->fetchAll();
+    view('settings/reset.view.php', ['users' => $users]);
 
   }
-}
+
+  public function resetPost() {
+    $email = $_POST['email'] ?? '';
+
+    $db = App::resolve("Core\Database");
+    $db->query("UPDATE Users SET password_hash = NULL WHERE email = :email", ["email" => $email]);
+    $db->query("UPDATE Reset SET reset_date = NOW() WHERE email = :email", ["email" => $email]);
+
+    view('/TeamProjectManage/public/index.php/settings/reset', ['success' => "Password reset successfully for {$email}"]);
+    exit;
+  }
+  public function confirmPassword() {
+    view('settings/confirm_password.view.php');
+  }
+  public function confirmPasswordPost(){
+    $password = $_POST['password'];
+
+    $db = App::resolve("Core\Database"); 
+    $user = $db->query("SELECT * FROM Users WHERE id = :id", ["id" => $_SESSION["user"]["id"]])->fetch(); 
+
+    if (!password_verify($password, $user["password_hash"])) {
+        view('settings/confirm_password.view.php', ['error' => 'Incorrect password']);
+        return;
+    }
+
+    $_SESSION['reauthenticated_at'] = time();
+    redirect('/TeamProjectManage/public/index.php/settings/reset');
+  }
+}   

@@ -65,7 +65,6 @@ class Router {
   }
 
   public function previousURI() {
-    //add eception for /flight -> /
     return $_SERVER["HTTP_REFERER"];
   }
 }
