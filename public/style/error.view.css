@@ -1,0 +1,41 @@
+body {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #7f5af0, #6a4bc4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Poppins', sans-serif;
+}
+
+.error-container {
+  display: flex;
+  width: 900px;
+  max-width: 95%;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(0,0,0,.25);
+  background: #fff;
+}
+
+.error-left {
+  flex: 1;
+  background: linear-gradient(135deg, #7f5af0, #6a4bc4);
+  color: #fff;
+  padding: 60px 40px;
+  text-align: center;
+}
+
+.error-left i {
+  font-size: 80px;
+  margin-bottom: 30px;
+}
+
+.error-right {
+  flex: 1;
+  padding: 60px 40px;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #7f5af0, #6a4bc4);
+  border: none;
+}
