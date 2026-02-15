@@ -34,27 +34,10 @@ document.querySelectorAll('.form-switch .form-check-input').forEach(toggle => {
     });
 });
 
-
-// redirect to section based on hash
-function activateSection(sectionId) {
-    settingsMenuItems.forEach(item => item.classList.remove('active'));
-    settingsSections.forEach(sec => sec.classList.remove('active'));
-
-    const menu = document.querySelector(`.settings-menu-item[data-sectionhighlight="${sectionId}"]`);
-    const section = document.getElementById(sectionId);
-
-    if (menu) {
-        menu.classList.add('active');
-    }
-    if (section) {
-        section.classList.add('active');
-    }
-    document.querySelector('.settings-content').scrollTop = 0;
-}
-
 window.addEventListener('load', () => {
-    const hash = window.location.hash.replace('#', '');
-    if (hash) {
-        activateSection(hash);
-    }
+  requestAnimationFrame(() => {
+    document.querySelector('.settings-content')?.scrollTo(0, 0);
+    window.scrollTo(0, 0);
+    history.replaceState(null, '', location.pathname + location.search);
+  });
 });
