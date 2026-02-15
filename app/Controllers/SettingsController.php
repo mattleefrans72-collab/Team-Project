@@ -61,7 +61,6 @@ class SettingsController {
         $db->query("UPDATE Users SET password_hash = :password WHERE id = :id", ["password" => $hashedPassword, "id" => $_SESSION["user"]["id"]]);
         Session::flash('success', 'Your password has been updated successfully.'); 
         redirect('/TeamProjectManage/public/index.php/settings#security'); 
-        exit; 
       } else { 
         $form->error("current_password", "Current password is incorrect")->throw(); 
       } 

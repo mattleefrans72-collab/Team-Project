@@ -12,7 +12,7 @@ class LoginForm {
     if(!Validator::email($attribute["email"])) {
       $this->errors["email"] = "Please input a valid email address";
     }
-    if(!Validator::string($attribute["password"], 5)) {
+    if(isset($attribute["password"]) && !Validator::string($attribute["password"], 5)) {
       $this->errors["password"] = "Invalid password";
     }
   }

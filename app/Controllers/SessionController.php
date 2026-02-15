@@ -3,6 +3,8 @@ namespace App\Controllers;
 use App\Http\Forms\LoginForm;
 use App\Core\Authenticator;
 use App\Core\Session;
+use App\Core\App;
+use PDOException;
 
 class SessionController {
   public function index() {
@@ -32,5 +34,30 @@ class SessionController {
 
     header("location: /TeamProjectManage/public/");
     exit();
+  }
+
+  public function forgotPassword() {
+    view('session/recovery.view.php', ["errors" => Session::get("errors") ?? [], "success" => Session::get("success")]);
+  }
+  public function forgotPasswordPost() {
+    $email = $_POST["email"];
+
+    $form = LoginForm::validate(["email" => $email]);
+
+    $db = App::resolve("Core\Database");
+
+    try {
+      $db->query("INSERT INTO Reset (email) SELECT u.email FROM Users u WHERE u.email = :email", ["email" => $email]);
+    } catch (PDOException $e) {
+      if ($e->getCode() === '23000') {
+        //no need to throw
+      } else {
+        throw $e; 
+    }
+    }
+    
+
+    Session::flash("success", "If the email exists, we'll send a request to your manager for password reset.");
+    redirect("/TeamProjectManage/public/index.php/forgot-password");
   }
 }

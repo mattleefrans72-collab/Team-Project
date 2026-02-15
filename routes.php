@@ -6,6 +6,9 @@ $router->get('/TeamProjectManage/public/', 'App\\Controllers\\SessionController@
 $router->post('/TeamProjectManage/public/', 'App\\Controllers\\SessionController@store')->only('guest');
 $router->delete('/TeamProjectManage/public/', 'App\\Controllers\\SessionController@destroy')->only('auth');
 
+$router->get('/TeamProjectManage/public/index.php/forgot-password', 'App\\Controllers\\SessionController@forgotPassword')->only('guest');
+$router->post('/TeamProjectManage/public/index.php/forgot-password', 'App\\Controllers\\SessionController@forgotPasswordPost')->only('guest');
+
 $router->get('/TeamProjectManage/public/index.php/board', 'App\\Controllers\\TeamBoardController@index')->only('auth');
 
 $router->get('/TeamProjectManage/public/index.php/todo', 'App\\Controllers\\TodoController@index')->only('auth')->perms(['employee']);

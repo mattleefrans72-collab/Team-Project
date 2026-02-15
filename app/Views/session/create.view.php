@@ -69,7 +69,7 @@
                         Remember me
                     </label>
                 </div>
-                <a href="#" class="forgot-password">Forgot Password?</a>
+                <a href="/TeamProjectManage/public/index.php/forgot-password" class="forgot-password">Forgot Password?</a>
             </div>
 
             <button type="submit" class="btn btn-login">
@@ -80,16 +80,6 @@
         <div class="text-center">
             <p class="text-muted mt-3">
                 Don't have an account? <a href="/TeamProjectManage/public/index.php/register" class="forgot-password">Register</a>
-            </p>
-        </div>
-
-        <div class="divider">
-            <span>Need Help?</span>
-        </div>
-
-        <div class="text-center">
-            <p class="text-muted mb-0">
-                Contact IT Support: <a href="mailto:support@make-it-all.co.uk" class="forgot-password">support@make-it-all.co.uk</a>
             </p>
         </div>
     </div>

@@ -147,8 +147,12 @@
                                     <input type="password" class="form-control" id="current_password" required name="current_password">
                                     <i class="fas fa-eye password-toggle position-absolute top-50 end-0 translate-middle-y me-3 text-muted" data-target="current_password"></i>
                                 </div>
-                                <?php if (isset($errors["current_password"])) : ?> 
-                                    <p class="error-message"><?= $errors["current_password"]?></p> 
+                                <?php if (isset($errors["current_password"])) : ?>
+                                    <?php foreach ($errors["current_password"] as $error): ?>
+                                        <div class="error-message">
+                                            <?= htmlspecialchars($error) ?>
+                                        </div> 
+                                    <?php endforeach; ?>
                                 <?php endif; ?> 
                             </div>
                         </div>
@@ -162,7 +166,7 @@
                                     
                                 </div>
                                 <?php if (!empty($errors['new_password'])): ?>
-                                <?php foreach ($errors['new_password'] as $error): ?>
+                                    <?php foreach ($errors['new_password'] as $error): ?>
                                         <div class="error-message">
                                             <?= htmlspecialchars($error) ?>
                                         </div>
